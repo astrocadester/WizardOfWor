@@ -6,13 +6,11 @@ This project is a byte-exact reconstruction and reverse-engineering baseline for
 - Bob Ogdon (Game Design and Development)
 - Tom McHugh (Programming and Game Design)
 
-
 ![WoW marquee](images/wow-marquee.webp)
 
 The game runs on DNA's Astrocade arcade hardware, Z80, Magic System Function Generator, pattern board, dual Astrocade sound generators and Votrax SC-01 speech synthesizer.
 
 Wizard of Wor is DNA's only Z80-based commercial arcade game not developed in TERSE. Instead, a threaded command interpreter is used to control the attract mode and gameplay sequences.
-
 
 ## Project layout
 
@@ -119,6 +117,10 @@ The program treats the cabinet inputs as active-low:
 The source also samples port `$10` bit 7 for cabinet-orientation-dependent text
 placement. The diagnostic screen exercises both joysticks, both fire switches
 per player, the starts, all three coin inputs, slam, and all eight DIP switches.
+
+## Graphics
+
+![WoW](images/wor-compo.gif)
 
 ## Sound architecture
 
