@@ -1825,41 +1825,41 @@ Service_Main_Frame_Work: ; L09D1 (legacy address)
             rra
             jr      c,L0A25
             ld      hl,LD05C
-            call    L0B62
+            call    Service_Pending_Actor_Display
             ld      hl,LD09C
-            call    L0B62
+            call    Service_Pending_Actor_Display
             ld      hl,LD0E8
-            call    L0B62
+            call    Service_Pending_Actor_Display
             ld      hl,LD134
-L0A00:      call    L0B62
+L0A00:      call    Service_Pending_Actor_Display
             ld      hl,LD067
-L0A06:      call    L0AA6
+L0A06:      call    Service_Projectile_Display
             ld      hl,LD0A7
-            call    L0AA6
+            call    Service_Projectile_Display
             ld      hl,LD0F3
-            call    L0AA6
+            call    Service_Projectile_Display
 L0A15:      ld      hl,LD13F
-            call    L0AA6
+            call    Service_Projectile_Display
             call    L0BD7
             call    Update_Worluk_Death_Maze_Flash
             ld      a,$05
             jr      L0A5D
 L0A25:      ld      hl,LD07C
-            call    L0B62
+            call    Service_Pending_Actor_Display
             ld      hl,LD0C2
-            call    L0B62
+            call    Service_Pending_Actor_Display
             ld      hl,LD10E
-            call    L0B62
+            call    Service_Pending_Actor_Display
             ld      hl,LD15A
-            call    L0B62
+            call    Service_Pending_Actor_Display
             ld      hl,LD087
-            call    L0AA6
+            call    Service_Projectile_Display
             ld      hl,LD0CD
-            call    L0AA6
+            call    Service_Projectile_Display
             ld      hl,LD119
-            call    L0AA6
+            call    Service_Projectile_Display
             ld      hl,LD165
-            call    L0AA6
+            call    Service_Projectile_Display
             call    L0BE7
             call    Process_Scanline_Timer
             ld      a,$0A
@@ -1908,7 +1908,8 @@ L0AA0:      djnz    Collect_Timer_Expiration_Bits
             ld      (de),a
             ret
             nop
-L0AA6:      bit     7,(hl)
+; Update active projectile position, erase prior image and latch Magic collision status.
+Service_Projectile_Display:      bit     7,(hl)
 L0AA8:      ret     z
             ld      a,$0C
             out     (XPAND),a
@@ -1917,9 +1918,9 @@ L0AA8:      ret     z
             bit     3,(hl)
             jr      z,L0AB9
             res     7,(hl)
-            jr      L0AE8
+            jr      Erase_Previous_Projectile
 L0AB9:      push    hl
-            call    L0AE8
+            call    Erase_Previous_Projectile
             pop     hl
             bit     5,(hl)
             ret     nz
@@ -1946,14 +1947,15 @@ L0AC9:      ld      e,a
             pop     hl
             ld      a,(hl)
             push    hl
-            call    L0AF5
+            call    Draw_Projectile_Pattern
             pop     hl
             set     6,(hl)
             in      a, (INTST)
             and     a
             ret     z
             set     5,(hl)
-L0AE8:      bit     6,(hl)
+; Erase the saved projectile image when display bit 6 is set.
+Erase_Previous_Projectile:      bit     6,(hl)
             ret     z
             res     6,(hl)
             ld      a,(hl)
@@ -1962,7 +1964,8 @@ L0AE8:      bit     6,(hl)
             ld      e,(hl)
             inc     hl
             ld      d,(hl)
-L0AF5:      ex      de,hl
+; Draw the projectile at DE using direction and class bits in A.
+Draw_Projectile_Pattern:      ex      de,hl
             ld      de,L004F
             bit     1,a
             jr      nz,L0B2E
@@ -2038,7 +2041,8 @@ L0B55:      ld      (hl),$99
             ld      (hl),$E7
             ret
             nop
-L0B62:      bit     7,(hl)
+; Consume the pending display request and erase/redraw the actor image.
+Service_Pending_Actor_Display:      bit     7,(hl)
             ret     z
             res     7,(hl)
             push    hl
@@ -2110,60 +2114,64 @@ L0BB8:      add     a,e                 ; Complete orientation-dependent X modul
 L0BD7:      push    iy
             ld      iy,P1_Actor_Record
             ld      ix,P2_Actor_Record
-            call    L0C2B
+            call    Check_Player_Projectile_Hits
             pop     iy
             ret
 L0BE7:      push    iy
             ld      iy,P2_Actor_Record
             ld      ix,P1_Actor_Record
-            call    L0C2B
+            call    Check_Player_Projectile_Hits
             pop     iy
             ret
-L0BF7:      push    iy
+; Preserve stream IY and inspect the six enemy projectile records.
+Check_All_Enemy_Projectile_Hits:      push    iy
             ld      a,$06
 L0BFB:      push    af
             call    Select_Enemy_Record_IY
-            call    L0C09
+            call    Check_Enemy_Projectile_Hit
             pop     af
 L0C03:      dec     a
             jr      nz,L0BFB
             pop     iy
             ret
-L0C09:      ld      a,(iy+$13)
+; Consume collision bit 5, test both player actors and clear projectile state.
+Check_Enemy_Projectile_Hit:      ld      a,(iy+$13)
 L0C0C:      bit     5,a
             ret     z
             ld      ix,P2_Actor_Record
-            call    L0C49
+            call    Test_Projectile_Against_Actor
 L0C16:      ld      ix,P1_Actor_Record
-            call    L0C49
+            call    Test_Projectile_Against_Actor
             ld      (iy+$13),$00
             ld      a,(LD1C6)
             and     a
             ret     nz
             ld      (iy+$1c),$0F
             ret
-L0C2B:      ld      a,(iy+$13)
+; Test the current player projectile against the supplied actor and six enemy actors.
+Check_Player_Projectile_Hits:      ld      a,(iy+$13)
             bit     5,a
             ret     z
-            call    L0C49
+            call    Test_Projectile_Against_Actor
             call    L0E0B
             ld      a,$06
 L0C39:      push    af
             call    Select_Enemy_Record_IX
-            call    L0C49
+            call    Test_Projectile_Against_Actor
             pop     af
             dec     a
             jr      nz,L0C39
             ld      (iy+$13),$00
             ret
-L0C49:      ld      a,(ix+$00)
+; Reject inactive/ineligible actors, select direction-dependent bounds and test saved coordinates.
+Test_Projectile_Against_Actor:      ld      a,(ix+$00)
             and     $9A
             cp      $80
             ret     nz
             bit     1,(iy+$13)
 L0C55:      jr      z,L0C6F
-            ld      hl,L0D2C
-            call    L0D18
+            ld      hl,Projectile_Hitbox_Table_A
+            call    Fetch_Directional_Hitbox
             bit     2,(iy+$13)
             jr      z,L0C85
             ld      a,(LD1C6)
@@ -2174,8 +2182,8 @@ L0C55:      jr      z,L0C6F
             inc     b
             inc     b
             jr      L0C85
-L0C6F:      ld      hl,L0D3C
-            call    L0D18
+L0C6F:      ld      hl,Projectile_Hitbox_Table_B
+            call    Fetch_Directional_Hitbox
             bit     2,(iy+$13)
             jr      z,L0C85
             ld      a,(LD1C6)
@@ -2264,7 +2272,8 @@ L0D02:      ld      (LD352),a
             ld      (Special_Actor_Color_State),a
             ld      e,$25
             jr      L0CEA
-L0D18:      ld      a,(ix+$07)
+; Select four bytes of collision bounds using target facing bits 0-1.
+Fetch_Directional_Hitbox:      ld      a,(ix+$07)
             and     $03
             ld      c,a
             ld      b,$00
@@ -2280,30 +2289,18 @@ L0D18:      ld      a,(ix+$07)
             inc     hl
             ld      d,(hl)
             ret
-L0D2C:      inc     d
-            add     hl,de
-            ld      d,$15
-            inc     d
-            add     hl,de
-            inc     d
-            dec     d
-            ld      d,$1B
-            inc     d
-            inc     de
-            inc     d
-            dec     de
-            inc     d
-L0D3B:      inc     de
-L0D3C:      ld      de,$1613
-            dec     de
-            ld      de,L1413
-            dec     de
-            inc     de
-            dec     d
-            inc     d
-            add     hl,de
-            ld      de,$1415
-            add     hl,de
+; Collision bounds: four bytes (C,B,E,D) per target facing, indexed by $0D18.
+Projectile_Hitbox_Table_A:
+            DB      $14,$19,$16,$15
+            DB      $14,$19,$14,$15
+            DB      $16,$1B,$14,$13
+            DB      $14,$1B,$14
+L0D3B:      DB      $13
+Projectile_Hitbox_Table_B:
+            DB      $11,$13,$16,$1B
+            DB      $11,$13,$14,$1B
+            DB      $13,$15,$14,$19
+            DB      $11,$15,$14,$19
 ; Clear animation-complete bit, set death state and pending death initialization.
 Mark_Actor_For_Death:      res     7,(ix+$08)
             set     3,(ix+$00)
@@ -5026,7 +5023,7 @@ Repeat_Game_Service_Command:
             call    Service_Actor_Movement
             ld      a,(LD1DF)
             and     a
-L1F90:      call    z,L231F
+L1F90:      call    z,Check_Player_2_Fire_Edge
             pop     hl
 L1F94:      bit     1,(hl)
             jr      z,L1FBC
@@ -5043,10 +5040,10 @@ L1F94:      bit     1,(hl)
             ld      (LD1DA),a
             ld      a,(LD1DF)
             and     a
-            call    z,L2327
+            call    z,Check_Player_1_Fire_Edge
             pop     hl
 L1FBC:      push    hl
-            call    L0BF7
+            call    Check_All_Enemy_Projectile_Hits
 L1FC0:      ld      hl,Periodic_Game_Work_Countdown
             dec     (hl)
             pop     hl
@@ -5095,10 +5092,10 @@ L2010:      ld      a,(hl)
 Service_Periodic_Game_Work:      ld      a,$04
             ld      (Periodic_Game_Work_Countdown),a
             call    Random_Byte
-            call    L2B8B
-            call    L2A38
+            call    Update_Enemy_Movement_Request_Flags
+            call    Service_Enemy_Visibility
             call    L22FD
-            call    L2740
+            call    Refresh_Enemy_Radar
             call    L1E9F
             call    Sound_Request_Dispatch_Entry
             call    Check_All_Player_Lives_Exhausted
@@ -5251,7 +5248,7 @@ L2123:      ld      a,(ix+$00)
             cp      $80
             jr      nz,L2120
             ld      (hl),$14
-            jp      L2342
+            jp      Launch_Actor_Projectile
             nop
 ; Preserve interpreter IY while checking all six enemy records against IX.
 Check_Player_Against_Enemy_Actors:      push    iy
@@ -5511,20 +5508,23 @@ L2300:      and     a
 L2306:      push    af
             call    Select_Enemy_Record_IX
             ld      iy,P1_Actor_Record
-            call    L2498
+            call    Check_Enemy_Firing_Opportunity
             ld      iy,P2_Actor_Record
-            call    L2498
+            call    Check_Enemy_Firing_Opportunity
 L2318:      pop     af
             dec     a
             jr      nz,L2306
             pop     iy
             ret
-L231F:      ld      a,(P2_Input_State)
+; Use P2 input and its previous-input byte.
+Check_Player_2_Fire_Edge:      ld      a,(P2_Input_State)
             ld      hl,LD1E6
-            jr      L232D
-L2327:      ld      a,(P1_Input_State)
+            jr      Check_Fire_Input_Transition
+; Use P1 input and its previous-input byte.
+Check_Player_1_Fire_Edge:      ld      a,(P1_Input_State)
             ld      hl,LD1E7
-L232D:      bit     5,(hl)
+; Latch input and require a rising bit-5 edge, eligible actor and inactive projectile.
+Check_Fire_Input_Transition:      bit     5,(hl)
             ld      (hl),a
             ret     nz
             bit     5,a
@@ -5536,7 +5536,8 @@ L232D:      bit     5,(hl)
             ret     nz
             bit     7,(ix+$13)
             ret     nz
-L2342:      ld      e,(ix+$04)
+; Select firing direction, check the open corridor and calculate initial projectile coordinates.
+Launch_Actor_Projectile:      ld      e,(ix+$04)
             ld      d,(ix+$06)
             ld      bc,$0000
             ld      a,(ix+$07)
@@ -5545,22 +5546,22 @@ L2342:      ld      e,(ix+$04)
             jp      z,L239B
             jr      nc,L236D
             call    L254C
-L2359:      call    L2463
+L2359:      call    Count_Open_Cells_Positive_X
 L235C:      ret     m
             cp      b
             ret     c
-            call    L2422
+            call    Select_Positive_Projectile_Step
             ld      a,(ix+$04)
             add     a,$16
             jr      nc,L2382
             ld      a,$FF
             jr      L2382
 L236D:      call    L2547
-L2370:      call    L246D
+L2370:      call    Count_Open_Cells_Negative_X
             ret     m
             cp      b
             ret     c
-            call    L240E
+            call    Select_Negative_Projectile_Step
             ld      a,(ix+$04)
             bit     2,c
             jr      z,L2382
@@ -5579,21 +5580,21 @@ L2396:      ld      h,a
             jr      L23D2
 L239B:      jr      nc,L23B1
             call    L2542
-L23A0:      call    L2477
+L23A0:      call    Count_Open_Cells_Positive_Y
             ret     m
             cp      b
             ret     c
-            call    L2422
+            call    Select_Positive_Projectile_Step
             ld      a,(ix+$06)
             ld      l,c
             add     a,$16
             jr      L23C7
 L23B1:      call    L253D
-L23B4:      call    L2481
+L23B4:      call    Count_Open_Cells_Negative_Y
             ret     m
             cp      b
             ret     c
-            call    L240E
+            call    Select_Negative_Projectile_Step
             ld      a,(ix+$06)
             ld      l,c
             bit     2,c
@@ -5651,7 +5652,8 @@ L240A:      rrca                        ; $08 -> $04, R3.B2
             or      (hl)                ; R3.B2 - MONSTER FIRE
             ld      (hl),a
             ret
-L240E:      ld      c,$F8
+; Select negative step ($F8 or $FC) according to actor/special state.
+Select_Negative_Projectile_Step:      ld      c,$F8
             ld      a,(LD1C6)
             and     a
             jr      nz,L2418
@@ -5660,7 +5662,8 @@ L2418:      bit     2,(ix+$07)
             jr      nz,L2434
             ld      c,$F8
             jr      L2434
-L2422:      ld      c,$08
+; Select positive step ($08 or $04) according to actor/special state.
+Select_Positive_Projectile_Step:      ld      c,$08
             ld      a,(LD1C6)
             and     a
             jr      nz,L242C
@@ -5689,33 +5692,39 @@ L2451:      inc     hl
 L2457:      ret
 Coordinate_Thresholds:
             DB      $F0,$D8,$C0,$A8,$90,$78,$60,$48,$30,$18,$00
-L2463:      call    Maze_Cell_Address_From_XY
+; Walk cell links with stride +1 and opening mask $08.
+Count_Open_Cells_Positive_X:      call    Maze_Cell_Address_From_XY
             ld      de,$0001
             ld      a,$08
-            jr      L2489
-L246D:      call    Maze_Cell_Address_From_XY
+            jr      Count_Open_Corridor_Cells
+; Walk cell links with stride -1 and opening mask $04.
+Count_Open_Cells_Negative_X:      call    Maze_Cell_Address_From_XY
             ld      de,LFFFF
             ld      a,$04
-            jr      L2489
-L2477:      call    Maze_Cell_Address_From_XY
+            jr      Count_Open_Corridor_Cells
+; Walk cell links with stride +11 and opening mask $02.
+Count_Open_Cells_Positive_Y:      call    Maze_Cell_Address_From_XY
 L247A:      ld      de,L000B
             ld      a,$02
-            jr      L2489
-L2481:      call    Maze_Cell_Address_From_XY
+            jr      Count_Open_Corridor_Cells
+; Walk cell links with stride -11 and opening mask $01.
+Count_Open_Cells_Negative_Y:      call    Maze_Cell_Address_From_XY
             ld      de,LFFF5
             ld      a,$01
-L2489:      and     (hl)
+; Count successive open links in C; set D to $80 or $A0 depending on count.
+Count_Open_Corridor_Cells:      and     (hl)
             jr      z,L2490
             add     hl,de
             inc     c
-            jr      L2489
+            jr      Count_Open_Corridor_Cells
 L2490:      ld      a,c
             and     a
             ld      d,$80
             ret     nz
             ld      d,$A0
             ret
-L2498:      ld      a,(ix+$00)
+; Filter enemy/player state and delay before testing alignment and firing corridor.
+Check_Enemy_Firing_Opportunity:      ld      a,(ix+$00)
             and     $8A
             cp      $80
             ret     nz
@@ -5754,7 +5763,7 @@ L24B8:      ld      a,(ix+$1c)
             call    L254C
             ld      c,e
             ld      b,l
-            call    L2529
+            call    Count_Grid_Intervals
             jp      L2359
 L24E8:      ld      a,d
             sub     h
@@ -5767,7 +5776,7 @@ L24E8:      ld      a,d
             ld      c,l
             call    L2547
             ld      b,e
-            call    L2529
+            call    Count_Grid_Intervals
             jp      L2370
 L24FD:      jr      nc,L2514
             ld      a,l
@@ -5781,7 +5790,7 @@ L24FD:      jr      nc,L2514
             call    L2542
             ld      c,d
             ld      b,h
-            call    L2529
+            call    Count_Grid_Intervals
             jp      L23A0
 L2514:      ld      a,e
             sub     l
@@ -5794,9 +5803,10 @@ L2518:      cp      $1C
             call    L253D
             ld      c,h
             ld      b,d
-            call    L2529
+            call    Count_Grid_Intervals
             jp      L23B4
-L2529:      ld      a,c
+; Quantize B and C to 24-unit thresholds and count their grid separation.
+Count_Grid_Intervals:      ld      a,c
             call    Quantize_Coordinate_To_24_Pixel_Grid
             ld      c,a
             ld      a,b
@@ -6082,24 +6092,26 @@ L2735:      ld      (LD1EA),a
             ld      (ix+$24),$1E
             jp      Initialize_Enemy_Actor_Record
             nop
-L2740:      ld      a,(LD1C9)
+; Iterate six enemy markers unless radar update is inhibited.
+Refresh_Enemy_Radar:      ld      a,(LD1C9)
             and     a
             ret     nz
             ld      a,$06
 L2747:      push    af
             call    Select_Enemy_Record_IX
-            call    L2754
+            call    Refresh_Enemy_Radar_Marker
             pop     af
             dec     a
             jr      nz,L2747
             ei
             ret
-L2754:      bit     7,(ix+$20)
+; Erase previous marker and calculate active actor's new radar location and color.
+Refresh_Enemy_Radar_Marker:      bit     7,(ix+$20)
             res     7,(ix+$20)
             ld      l,(ix+$21)
             ld      h,(ix+$22)
             ld      c,$00
-            call    nz,L27B5
+            call    nz,Draw_Radar_Marker
             ld      a,(ix+$00)
             and     $88
             cp      $80
@@ -6135,12 +6147,13 @@ L2797:      add     a,$02
             ld      a,(ix+$08)
             and     $0C
             ld      c,$FF
-            jp      pe,L27B5
+            jp      pe,Draw_Radar_Marker
             ld      c,$AA
             bit     3,a
-            jr      nz,L27B5
+            jr      nz,Draw_Radar_Marker
             ld      c,$55
-L27B5:      ld      de,L0050
+; Write four scanlines of the radar marker using the 80-byte stride.
+Draw_Radar_Marker:      ld      de,L0050
             ld      b,$04
 L27BA:      ld      (hl),c
             add     hl,de
@@ -6495,19 +6508,20 @@ L2A2D:      ld      c,b
             nop
             ld      c,b
             jr      nc,L29C6
-            jr      nc,L2A38
-L2A38:      push    iy
+            jr      nc,Service_Enemy_Visibility
+; Test each enemy against both player corridors and select visibility state.
+Service_Enemy_Visibility:      push    iy
             ld      a,$06
 L2A3C:      push    af
             call    Select_Enemy_Record_IX
             ld      c,$FF
             ld      iy,P1_Actor_Record
-            call    L2AF6
+            call    Test_Enemy_Player_Corridor
             ld      a,c
             and     a
             jp      p,L2A90
             ld      iy,P2_Actor_Record
-            call    L2AF6
+            call    Test_Enemy_Player_Corridor
             ld      a,c
             and     a
             jp      p,L2A90
@@ -6536,7 +6550,7 @@ L2A73:      ld      (ix+$1c),b
 ;*****************************************************************************
 ; SELECT SAME-CORRIDOR / VISIBILITY SOUND FOR SPECIAL MONSTERS
 ;
-; L2A38 reaches this selector only after L2AF6 has tested the enemy against the
+; Service_Enemy_Visibility reaches this selector only after Test_Enemy_Player_Corridor has tested the enemy against the
 ; player corridor/proximity geometry. The actor class is encoded in IX+$08
 ; bits 2-3:
 ;   $04 Burwor  -> deliberately posts no sound here
@@ -6597,7 +6611,8 @@ L2AEB:      ld      a,(LD1EB)
             jr      z,L2AB5
             rrca                        ; -> $04, R2.B2 - WORLUK PROXIMITY
             jr      L2AB5
-L2AF6:      ld      a,(ix+$00)
+; Compare actor positions and use maze opening scans to test shared corridor.
+Test_Enemy_Player_Corridor:      ld      a,(ix+$00)
             and     $88
             cp      $80
             ret     nz
@@ -6605,7 +6620,7 @@ L2AF6:      ld      a,(ix+$00)
             and     $98
             cp      $80
             ret     nz
-            call    L2B7D
+            call    Fetch_Actor_Coordinate_Pair
             ld      a,e
 L2B0A:      sub     l
             cp      $F1
@@ -6635,17 +6650,17 @@ L2B25:      dec     c
             jr      nc,L2B35
             ld      a,$FF
 L2B35:      ld      e,a
-            call    L2477
+            call    Count_Open_Cells_Positive_Y
             pop     af
             pop     de
             dec     c
             ret     p
             ld      c,a
-            call    L2477
+            call    Count_Open_Cells_Positive_Y
             dec     c
             ret     p
             ld      c,$FF
-            call    L2B7D
+            call    Fetch_Actor_Coordinate_Pair
 L2B48:      ld      a,d
             sub     h
             cp      $EF
@@ -6673,22 +6688,24 @@ L2B63:      dec     c
             ld      a,d
             add     a,$11
             ld      d,a
-            call    L2463
+            call    Count_Open_Cells_Positive_X
             pop     af
             pop     de
             dec     c
             ret     p
             ld      c,a
-            call    L2463
+            call    Count_Open_Cells_Positive_X
             dec     c
             ret
-L2B7D:      ld      d,(ix+$06)
+; Return IX coordinates in DE and IY coordinates in HL (X low, Y high).
+Fetch_Actor_Coordinate_Pair:      ld      d,(ix+$06)
             ld      e,(ix+$04)
             ld      h,(iy+$06)
             ld      l,(iy+$04)
             ret
             nop
-L2B8B:      ld      d,$00
+; Update actor flag bits 5 and 1 using player entry state, enemy class and position.
+Update_Enemy_Movement_Request_Flags:      ld      d,$00
             ld      ix,P1_Actor_Record
             bit     4,(ix+$00)
             jr      z,L2B99

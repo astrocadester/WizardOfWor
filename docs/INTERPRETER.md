@@ -143,6 +143,21 @@ The player/enemy proximity check at `$2144` tests both coordinate deltas against
 
 The zmac 1.3 item-table overflow reported after pass 4 is addressed by removing 100 redundant, internally unreferenced legacy address aliases that immediately follow semantic labels. Their original addresses remain in comments. This pass adds no assembler symbols: the actor routine names replace existing labels. A build with the repository's zmac 1.3 is required to confirm the fix.
 
+## Projectile and Collision Pipeline
+
+The interrupt updates projectile display records at actor offset `$13`. Bit 7 indicates an active projectile, bit 6 tracks a previously drawn image, bit 5 records a collision from the Magic intercept register, and bit 3 requests removal. The foreground consumes the collision bit and tests eligible actors against the projectile coordinates. Player firing checks a rising bit-5 input transition and the active-projectile flag before launching. Enemy firing and visibility use the same maze corridor walkers, with strides `+1`, `-1`, `+11`, `-11` and opening masks `$08`, `$04`, `$02`, `$01` respectively.
+
+| Actor offset | Projectile field |
+| --- | --- |
+| `$13` | Flags and direction/class bits |
+| `$14` | X step |
+| `$15` | X position |
+| `$16` | Y step |
+| `$17` | Y position |
+| `$18–$19` | Saved video address |
+
+At `$0D2C` and `$0D3C` are two 16-byte directional hitbox tables. `Fetch_Directional_Hitbox` selects four bytes by target facing and loads C, B, E and D. These were previously expressed as Z80 instructions; they are now explicit data bytes. The radar update erases each old marker, maps coordinates to radar locations and draws four scanlines using the 80-byte framebuffer stride. The source names the corresponding projectile, collision, corridor and radar entry points without growing the assembler symbol table.
+
 ## Further Analysis
 
 Resolve the remaining numeric native handlers and annotate the reconstructed command sequences with their gameplay responsibilities. Compare the resulting execution contract with the recovered DNA TERSE interpreters. The present analysis is static and source-correlated; a full reachability analysis and runtime trace remain future work.
