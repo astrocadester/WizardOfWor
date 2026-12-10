@@ -217,12 +217,12 @@ L00C8:      DB      $C7,$00
 ; With I=$00, IM2 reads little-endian handler pointers at $00CA/$00CC/$00CE.
 ; The $00CA word and low byte at $00CC are therefore also part of the eight-byte
 ; palette transfer above; the ROM layout intentionally serves both purposes.
-IM2_Vector_CA_Word:
-L00CA:      DW      Interrupt_Vector_CA_Handler     ; $0956
-IM2_Vector_CC_Word:
-L00CC:      DW      Interrupt_Vector_CC_Handler     ; $099E
-IM2_Vector_CE_Word:
-L00CE:      DW      Interrupt_Vector_CE_Handler     ; $09B4
+IM2_Vector_CA_Word: ; L00CA (legacy address)
+            DW      Interrupt_Vector_CA_Handler     ; $0956
+IM2_Vector_CC_Word: ; L00CC (legacy address)
+            DW      Interrupt_Vector_CC_Handler     ; $099E
+IM2_Vector_CE_Word: ; L00CE (legacy address)
+            DW      Interrupt_Vector_CE_Handler     ; $09B4
 
 ;******************************************************************************************
 ; ----> VIDEO RAM FAILURE / CRASH HANDLER
@@ -706,8 +706,8 @@ L0314:      jp      $AF80       ; Jump to EOF routine to draw alignment grid and
 ; filters to U/D/L/R, returns immediately if unchanged, otherwise updates the
 ; saved state and falls through to the diagnostic direction-string renderer.
 ;*****************************************************************************************
-Update_Diagnostic_Joystick_Display:
-L0317:      and     $0F         ; Isolate bits 0-3 (Up, Down, Left, Right)
+Update_Diagnostic_Joystick_Display: ; L0317 (legacy address)
+            and     $0F         ; Isolate bits 0-3 (Up, Down, Left, Right)
             cp      (hl)        ; Compare current joystick state against previous state
             ret     z           ; Return immediately if the joystick hasn't moved
 
@@ -846,15 +846,15 @@ L03B1:      ld      b,$04               ; Length
 ;       A selects the Magic RAM expand color. C bit 7 selects forward rendering;
 ;       the alternate path mirrors the glyph DMA and advances in reverse.
 ;*****************************************************************************************
-Print_String_Default_Color:
-L03B3:      ld      a,$0C               ; Default red expand color
-Print_String_With_Color:
-L03B5:      ld      c,$FF               ; Forward, non-mirrored rendering
+Print_String_Default_Color: ; L03B3 (legacy address)
+            ld      a,$0C               ; Default red expand color
+Print_String_With_Color: ; L03B5 (legacy address)
+            ld      c,$FF               ; Forward, non-mirrored rendering
             jp      printstr
 
 ; Print "COIN" followed by one caller-selected character.
-Print_Coin_Label_And_Number:
-L03BA:      push    hl
+Print_Coin_Label_And_Number: ; L03BA (legacy address)
+            push    hl
             ld      hl,L040E
             call    L03B1
             pop     hl
@@ -862,8 +862,8 @@ L03BA:      push    hl
 
 ; Print four consecutive three-character labels, stepping the packed screen
 ; destination by $04FA after each label.
-Print_Four_Diagnostic_Labels:
-L03C4:      ld      b,$04
+Print_Four_Diagnostic_Labels: ; L03C4 (legacy address)
+            ld      b,$04
 L03C6:      push    bc
             call    Print_3_Chars
             push    hl
@@ -906,8 +906,8 @@ L0457:      DB      "ROM@"
 ; Print using the cabinet/system orientation bit rather than forcing C=$FF.
 ; Inputs otherwise match printstr. Reading port $10 into C supplies C.7, which
 ; printstr uses to select forward versus horizontally mirrored rendering.
-Print_String_With_Cabinet_Orientation:
-L045C:      ld      c,COINPORT
+Print_String_With_Cabinet_Orientation: ; L045C (legacy address)
+            ld      c,COINPORT
             in      c,(c)
 
 ; Render B native-font characters through the Pattern Board. Each glyph is a
@@ -1091,7 +1091,7 @@ Update_Color_Fade_1:
             out     (COL0L), a
             xor     a
             ld      (LD1BA), a
-            ld      (LD050), a
+            ld      (Timer_2_Resume_Inhibited), a
             inc     a
             ld      (Timer_Group_2_Start),a
             jr      Set_Scanline_Int
@@ -1288,8 +1288,8 @@ Proc_Scan_Tmr_2:
 ;
 ;*********************************************************
 ;
-Advance_Worluk_Death_Flash_Step:
-L076C:      ld      (hl),$03
+Advance_Worluk_Death_Flash_Step: ; L076C (legacy address)
+            ld      (hl),$03
             dec     hl
             dec     (hl)
             jr      z, Restore_Default_Foreground_Palette
@@ -1297,8 +1297,8 @@ L076C:      ld      (hl),$03
             ld      a,$07
             jr      z,Write_Worluk_Death_Flash_Colors
             xor     a
-Write_Worluk_Death_Flash_Colors:
-L0779:      out     (COL3L),a
+Write_Worluk_Death_Flash_Colors: ; L0779 (legacy address)
+            out     (COL3L),a
             out     (COL2L),a
             out     (COL1L),a
             ret
@@ -1306,6 +1306,8 @@ L0779:      out     (COL3L),a
 ;*********************************************************
 ;
             nop
+; Operands: byte count, two orientation-specific addresses.
+Stream_Print_Buffer_With_Orientation:
 L0781:      call    Stream_Fetch_Byte_B
             call    Stream_Select_Address_By_Orientation
             xor     a
@@ -1351,8 +1353,8 @@ L079A:      ld      a,(hl)              ; Length bytes are below $30
 ;
 ; Select one of two stream-encoded 16-bit addresses using COINPORT bit 7.
 ; Consumes two words from IY and returns the selected address in DE.
-Stream_Select_Address_By_Orientation:
-L07A8:      call    Stream_Fetch_Word_HL
+Stream_Select_Address_By_Orientation: ; L07A8 (legacy address)
+            call    Stream_Fetch_Word_HL
             push    hl
             call    Stream_Fetch_Word_HL
             in      a,(COINPORT)        ; Bit 7 selects first versus second address
@@ -1365,6 +1367,8 @@ L07B6:      pop     hl
 ;
 ;*********************************************************
 ;
+; Operands: source word, count byte, destination word, attribute byte.
+Stream_Print_Text_At_Address:
             call    Stream_Fetch_Word_HL
             call    Stream_Fetch_Byte_B
             call    Stream_Fetch_Word_DE
@@ -1374,19 +1378,24 @@ L07B6:      pop     hl
 ;
 ; Continue a display-stream command with an explicit destination, length, and
 ; alternate address pair.
-L07CA:
+; Operands: text address, byte count, two display addresses, attribute byte.
+Stream_Print_Explicit_Text:
+; L07CA (legacy address)
             call    Stream_Fetch_Word_DE
             call    Stream_Fetch_Byte_B
             call    Stream_Select_Address_By_Orientation
 L07D3:      call    Stream_Fetch_Byte_A
             jp      Print_String_With_Cabinet_Orientation
 ;
+; Operands: text record ID, two display addresses, attribute byte.
+Stream_Print_Localized_At_Address:
             call    Stream_Fetch_Byte_B
             call    Stream_Select_Address_By_Orientation
             call    Select_Localized_Text_Record
             jr      L07D3
 ;
-; Select a localized text record and continue the current display command.
+; Operands: text record ID, two row bytes, attribute byte.
+Stream_Print_Localized_Row:
             call    Stream_Fetch_Byte_B
             call    Select_Localized_Text_Record
             sub     $29
@@ -1416,18 +1425,24 @@ Stream_Write_Byte:
 
 ;
 ; Write an immediate word to a stream-selected address.
-L080C:      call    Stream_Fetch_Word_DE
+; Operands: little-endian value, little-endian destination.
+Stream_Write_Word: ; L080C (legacy address)
+            call    Stream_Fetch_Word_DE
 L080F:      call    Stream_Fetch_Word_HL
             ld      (hl),e
             inc     hl
             ld      (hl),d
             ret
 ;
+; Operands: immediate byte, test address, stream target. Branch on inequality.
+Stream_Jump_If_Byte_Not_Equal:
             call    Stream_Fetch_Byte_A_Then_Word_HL
             call    Stream_Fetch_Word_DE
             cp      (hl)
             ret     z
             jr      L083E
+; Operands: test address, stream target. Branch if the tested byte is zero.
+Stream_Jump_If_Zero:
             call    Stream_Fetch_Word_DE
 L0823:      call    Stream_Fetch_Word_HL
             ld      a,(de)
@@ -1443,6 +1458,8 @@ Stream_Jump_If_Nonzero:
             and     a
             ret     z
             jr      L086E
+; Operands: immediate byte, test address, target. Branch if immediate >= memory.
+Stream_Jump_If_Immediate_GE_Byte:
             call    Stream_Fetch_Byte_A_Then_Word_HL
             call    Stream_Fetch_Word_DE
             cp      (hl)
@@ -1450,28 +1467,34 @@ Stream_Jump_If_Nonzero:
 L083E:      push    de
             pop     iy
             ret
+; Operands: system-input mask, stream target. Branch if masked input is nonzero.
+Stream_Jump_If_System_Input_Mask:
             in      a, (COINPORT)
             and     (iy+$00)
             inc     iy
             call    Stream_Fetch_Word_HL
             ret     z
             jr      L086E
+; Operand: timer count.
+Stream_Start_Timer_Group_2:
             xor     a
-            ld      (LD050),a
+            ld      (Timer_2_Resume_Inhibited),a
             call    Stream_Fetch_Byte_A
             ld      (Timer_Group_2_Start),a
             ret
 ; Start Timer Group 1 from the command stream.  This entry is $085A.
 ; Operands: one-second tick count, little-endian stream resume address.
-; The one-second service decrements Timer_Group_1_Start; on expiration L20E8
-; restores IY from LD051 so interpretation resumes at the stored stream address.
+; The one-second service decrements Timer_Group_1_Start; on expiration Resume_Stream_From_Timer_1
+; restores IY from Timer_1_Stream_Resume_Address so interpretation resumes at the stored stream address.
 Stream_Start_Timer_Group_1:
             xor     a
-            ld      (LD053),a
+            ld      (Timer_1_Resume_Inhibited),a
             call    Stream_Fetch_Byte_A_Then_Word_HL
-            ld      (LD051),hl
+            ld      (Timer_1_Stream_Resume_Address),hl
             ld      (Timer_Group_1_Start),a
             ret
+; Operand: unconditional stream target.
+Stream_Jump:
             ld      l,(iy+$00)
             ld      h,(iy+$01)
 L086E:      push    hl
@@ -1480,8 +1503,8 @@ L086E:      push    hl
 ;
 ; Fetch an immediate byte followed by a 16-bit little-endian word from the
 ; command stream. Returns A=byte, HL=word, with IY advanced by three bytes.
-Stream_Fetch_Byte_A_Then_Word_HL:
-L0872:      call    Stream_Fetch_Byte_A
+Stream_Fetch_Byte_A_Then_Word_HL: ; L0872 (legacy address)
+            call    Stream_Fetch_Byte_A
 
 ; Fetch one 16-bit little-endian word from the command stream.
 ; Returns HL=word and advances IY by two bytes.
@@ -1541,8 +1564,8 @@ Stream_Fetch_Byte_C:
 ;
 ; Enter a nested command stream. The caller's return address remains the
 ; continuation point while IY changes to the stream address encoded at old IY.
-Enter_Nested_Command_Stream:
-L08A0:      pop     hl                  ; Continuation address
+Enter_Nested_Command_Stream: ; L08A0 (legacy address)
+            pop     hl                  ; Continuation address
             call    Stream_Fetch_Word_DE ; Fetch nested stream address
             push    iy                  ; Save parent stream pointer
             push    de
@@ -1585,9 +1608,9 @@ Leave_Nested_Command_Stream:
 ; Clears 515 bytes of game state memory. Skips the first 64 bytes ($D000 - $D03F)
 ; which are battery-backed protected RAM.
 ;*****************************************************************************************
-            ld      hl,LD040            ; HL = Start of unprotected Work RAM ($D040)
+            ld      hl,Second_Timer_Event_Bits            ; HL = Start of unprotected Work RAM ($D040)
             ld      (hl),$00            ; Seed the first byte with $00
-            ld      de,LD041            ; DE = Dest pointer (one byte ahead)
+            ld      de,Frame_Timer_Event_Bits            ; DE = Dest pointer (one byte ahead)
             ld      bc,$0203            ; BC = 515 bytes
             ldir                        ; Rapidly copy the zero through the RAM block
 
@@ -1601,6 +1624,8 @@ Leave_Nested_Command_Stream:
 ;
 ;************************************************************************
 ;
+; Operands: character count, pixel value, source text word, two destination words.
+Stream_Draw_Enlarged_Text:
             call    Stream_Fetch_Byte_C
             call    Stream_Fetch_Byte_A
             ex      af,af'
@@ -1669,8 +1694,8 @@ XY_To_Video_Address:
             ret
 ; Compute an 80-byte-row linear offset.
 ; Input: D = row, E = byte column. Output: HL = D*80 + E. D is destroyed.
-Compute_80_Byte_Row_Offset:
-L0947:      ld      l,d
+Compute_80_Byte_Row_Offset: ; L0947 (legacy address)
+            ld      l,d
             ld      h,$00
             ld      d,h
             add     hl,hl
@@ -1719,8 +1744,8 @@ L0960:      push    ix
 ; Refresh the two protected-RAM checkwords validated by memcheck during boot.
 ; $D038 increments modulo 16; $D03E is reseeded from R. Each is stored as a
 ; repeated low nibble followed by its one's complement. Disabled in diagnostics.
-Refresh_Protected_RAM_Checkwords:
-L0979:      ld      a,(DIAGFLAG)
+Refresh_Protected_RAM_Checkwords: ; L0979 (legacy address)
+            ld      a,(DIAGFLAG)
             and     a
             ret     nz
             ld      hl,LD038
@@ -1730,8 +1755,8 @@ L0979:      ld      a,(DIAGFLAG)
             ld      hl,LD03E
             ld      a,r
 ; HL selects the two-byte protected-RAM checkword; A supplies the low nibble.
-Write_Protected_RAM_Checkword_From_A:
-L098B:      and     $0F
+Write_Protected_RAM_Checkword_From_A: ; L098B (legacy address)
+            and     $0F
             ld      c,a
             rlca
             rlca
@@ -1786,8 +1811,8 @@ L09C8:      ld      hl,LD003
 ; Main per-frame game-service body called by Interrupt_Vector_CA_Handler. It
 ; services actor/display state and timers on alternating phases, then invokes
 ; the optional high-ROM periodic sound/speech service at $8000.
-Service_Main_Frame_Work:
-L09D1:      ld      a,(DIAGFLAG)
+Service_Main_Frame_Work: ; L09D1 (legacy address)
+            ld      a,(DIAGFLAG)
             and     a
             jp      nz,L0A68
             in      a, (COINPORT)       ; Check for TILT
@@ -1800,64 +1825,66 @@ L09D1:      ld      a,(DIAGFLAG)
             rra
             jr      c,L0A25
             ld      hl,LD05C
-            call    L0B62
+            call    Service_Pending_Actor_Display
             ld      hl,LD09C
-            call    L0B62
+            call    Service_Pending_Actor_Display
             ld      hl,LD0E8
-            call    L0B62
+            call    Service_Pending_Actor_Display
             ld      hl,LD134
-L0A00:      call    L0B62
+L0A00:      call    Service_Pending_Actor_Display
             ld      hl,LD067
-L0A06:      call    L0AA6
+L0A06:      call    Service_Projectile_Display
             ld      hl,LD0A7
-            call    L0AA6
+            call    Service_Projectile_Display
             ld      hl,LD0F3
-            call    L0AA6
+            call    Service_Projectile_Display
 L0A15:      ld      hl,LD13F
-            call    L0AA6
+            call    Service_Projectile_Display
             call    L0BD7
             call    Update_Worluk_Death_Maze_Flash
             ld      a,$05
             jr      L0A5D
 L0A25:      ld      hl,LD07C
-            call    L0B62
+            call    Service_Pending_Actor_Display
             ld      hl,LD0C2
-            call    L0B62
+            call    Service_Pending_Actor_Display
             ld      hl,LD10E
-            call    L0B62
+            call    Service_Pending_Actor_Display
             ld      hl,LD15A
-            call    L0B62
+            call    Service_Pending_Actor_Display
             ld      hl,LD087
-            call    L0AA6
+            call    Service_Projectile_Display
             ld      hl,LD0CD
-            call    L0AA6
+            call    Service_Projectile_Display
             ld      hl,LD119
-            call    L0AA6
+            call    Service_Projectile_Display
             ld      hl,LD165
-            call    L0AA6
+            call    Service_Projectile_Display
             call    L0BE7
             call    Process_Scanline_Timer
             ld      a,$0A
-L0A5D:      ld      hl,LD1C3
+L0A5D:      ld      hl,Actor_Service_Request_Bits
             or      (hl)
             ld      (hl),a
-            call    L0A72
+            call    Service_Timer_Groups
             call    Update_Foreground_Palette_Fades
 L0A68:      ld      a,(Sound_Service_Entry)
             cp      $C3
             call    z,Sound_Service_Entry
             ret
             nop
-L0A72:      call    L0A82
+; Service the one-second and frame timer groups from the interrupt path.
+Service_Timer_Groups:      call    Service_One_Second_Timers
             ld      hl,Timer_Group_2_Start
             inc     de
             ld      a,(de)
             and     a
             ret     nz
             ld      b,$08
-            call    L0A95
+            call    Collect_Timer_Expiration_Bits
             ret
-L0A82:      ld      de,LD040
+; When no event mask is pending, count 60 frames and service six timers.
+Service_One_Second_Timers:      ld      de,Second_Timer_Event_Bits
             ld      a,(de)
             and     a
             ret     nz
@@ -1867,7 +1894,8 @@ L0A82:      ld      de,LD040
             ld      (hl),$3C
             ld      bc,$0601            ; B = six timers; C = expiration-bit accumulator
             ld      hl,Timer_Group_1_Start
-L0A95:      ld      a,(hl)
+; Decrement B timers from HL, shift expiration bits into C and publish the mask at DE.
+Collect_Timer_Expiration_Bits:      ld      a,(hl)
             and     a
             jr      z,L0A9D
             dec     (hl)
@@ -1875,12 +1903,13 @@ L0A95:      ld      a,(hl)
             scf
 L0A9D:      rl      c
             inc     hl
-L0AA0:      djnz    L0A95
+L0AA0:      djnz    Collect_Timer_Expiration_Bits
             ld      a,c
             ld      (de),a
             ret
             nop
-L0AA6:      bit     7,(hl)
+; Update active projectile position, erase prior image and latch Magic collision status.
+Service_Projectile_Display:      bit     7,(hl)
 L0AA8:      ret     z
             ld      a,$0C
             out     (XPAND),a
@@ -1889,9 +1918,9 @@ L0AA8:      ret     z
             bit     3,(hl)
             jr      z,L0AB9
             res     7,(hl)
-            jr      L0AE8
+            jr      Erase_Previous_Projectile
 L0AB9:      push    hl
-            call    L0AE8
+            call    Erase_Previous_Projectile
             pop     hl
             bit     5,(hl)
             ret     nz
@@ -1918,14 +1947,15 @@ L0AC9:      ld      e,a
             pop     hl
             ld      a,(hl)
             push    hl
-            call    L0AF5
+            call    Draw_Projectile_Pattern
             pop     hl
             set     6,(hl)
             in      a, (INTST)
             and     a
             ret     z
             set     5,(hl)
-L0AE8:      bit     6,(hl)
+; Erase the saved projectile image when display bit 6 is set.
+Erase_Previous_Projectile:      bit     6,(hl)
             ret     z
             res     6,(hl)
             ld      a,(hl)
@@ -1934,7 +1964,8 @@ L0AE8:      bit     6,(hl)
             ld      e,(hl)
             inc     hl
             ld      d,(hl)
-L0AF5:      ex      de,hl
+; Draw the projectile at DE using direction and class bits in A.
+Draw_Projectile_Pattern:      ex      de,hl
             ld      de,L004F
             bit     1,a
             jr      nz,L0B2E
@@ -2010,7 +2041,8 @@ L0B55:      ld      (hl),$99
             ld      (hl),$E7
             ret
             nop
-L0B62:      bit     7,(hl)
+; Consume the pending display request and erase/redraw the actor image.
+Service_Pending_Actor_Display:      bit     7,(hl)
             ret     z
             res     7,(hl)
             push    hl
@@ -2082,60 +2114,64 @@ L0BB8:      add     a,e                 ; Complete orientation-dependent X modul
 L0BD7:      push    iy
             ld      iy,P1_Actor_Record
             ld      ix,P2_Actor_Record
-            call    L0C2B
+            call    Check_Player_Projectile_Hits
             pop     iy
             ret
 L0BE7:      push    iy
             ld      iy,P2_Actor_Record
             ld      ix,P1_Actor_Record
-            call    L0C2B
+            call    Check_Player_Projectile_Hits
             pop     iy
             ret
-L0BF7:      push    iy
+; Preserve stream IY and inspect the six enemy projectile records.
+Check_All_Enemy_Projectile_Hits:      push    iy
             ld      a,$06
 L0BFB:      push    af
             call    Select_Enemy_Record_IY
-            call    L0C09
+            call    Check_Enemy_Projectile_Hit
             pop     af
 L0C03:      dec     a
             jr      nz,L0BFB
             pop     iy
             ret
-L0C09:      ld      a,(iy+$13)
+; Consume collision bit 5, test both player actors and clear projectile state.
+Check_Enemy_Projectile_Hit:      ld      a,(iy+$13)
 L0C0C:      bit     5,a
             ret     z
             ld      ix,P2_Actor_Record
-            call    L0C49
+            call    Test_Projectile_Against_Actor
 L0C16:      ld      ix,P1_Actor_Record
-            call    L0C49
+            call    Test_Projectile_Against_Actor
             ld      (iy+$13),$00
             ld      a,(LD1C6)
             and     a
             ret     nz
             ld      (iy+$1c),$0F
             ret
-L0C2B:      ld      a,(iy+$13)
+; Test the current player projectile against the supplied actor and six enemy actors.
+Check_Player_Projectile_Hits:      ld      a,(iy+$13)
             bit     5,a
             ret     z
-            call    L0C49
-            call    L0E0B
+            call    Test_Projectile_Against_Actor
+            call    Test_Projectile_Interception
             ld      a,$06
 L0C39:      push    af
             call    Select_Enemy_Record_IX
-            call    L0C49
+            call    Test_Projectile_Against_Actor
             pop     af
             dec     a
             jr      nz,L0C39
             ld      (iy+$13),$00
             ret
-L0C49:      ld      a,(ix+$00)
+; Reject inactive/ineligible actors, select direction-dependent bounds and test saved coordinates.
+Test_Projectile_Against_Actor:      ld      a,(ix+$00)
             and     $9A
             cp      $80
             ret     nz
             bit     1,(iy+$13)
 L0C55:      jr      z,L0C6F
-            ld      hl,L0D2C
-            call    L0D18
+            ld      hl,Projectile_Hitbox_Table_A
+            call    Fetch_Directional_Hitbox
             bit     2,(iy+$13)
             jr      z,L0C85
             ld      a,(LD1C6)
@@ -2146,8 +2182,8 @@ L0C55:      jr      z,L0C6F
             inc     b
             inc     b
             jr      L0C85
-L0C6F:      ld      hl,L0D3C
-            call    L0D18
+L0C6F:      ld      hl,Projectile_Hitbox_Table_B
+            call    Fetch_Directional_Hitbox
             bit     2,(iy+$13)
             jr      z,L0C85
             ld      a,(LD1C6)
@@ -2177,7 +2213,7 @@ L0C98:      add     a,c
             add     a,e
             cp      d
             ret     nc
-            call    L0D4C
+            call    Mark_Actor_For_Death
             bit     2,(iy+$07)
             ret     nz
             ld      a,(LD1C6)
@@ -2223,7 +2259,7 @@ L0CF3:      add     a,(hl)
             daa
             ld      (hl),a
             ret
-L0CFC:      ld      a,(LD1EB)
+L0CFC:      ld      a,(Special_Encounter_Active)
             and     a
             jr      z,L0CEA
 L0D02:      ld      (LD352),a
@@ -2236,7 +2272,8 @@ L0D02:      ld      (LD352),a
             ld      (Special_Actor_Color_State),a
             ld      e,$25
             jr      L0CEA
-L0D18:      ld      a,(ix+$07)
+; Select four bytes of collision bounds using target facing bits 0-1.
+Fetch_Directional_Hitbox:      ld      a,(ix+$07)
             and     $03
             ld      c,a
             ld      b,$00
@@ -2252,31 +2289,20 @@ L0D18:      ld      a,(ix+$07)
             inc     hl
             ld      d,(hl)
             ret
-L0D2C:      inc     d
-            add     hl,de
-            ld      d,$15
-            inc     d
-            add     hl,de
-            inc     d
-            dec     d
-            ld      d,$1B
-            inc     d
-            inc     de
-            inc     d
-            dec     de
-            inc     d
-L0D3B:      inc     de
-L0D3C:      ld      de,$1613
-            dec     de
-            ld      de,L1413
-            dec     de
-            inc     de
-            dec     d
-            inc     d
-            add     hl,de
-            ld      de,$1415
-            add     hl,de
-L0D4C:      res     7,(ix+$08)
+; Collision bounds: four bytes (C,B,E,D) per target facing, indexed by $0D18.
+Projectile_Hitbox_Table_A:
+            DB      $14,$19,$16,$15
+            DB      $14,$19,$14,$15
+            DB      $16,$1B,$14,$13
+            DB      $14,$1B,$14
+L0D3B:      DB      $13
+Projectile_Hitbox_Table_B:
+            DB      $11,$13,$16,$1B
+            DB      $11,$13,$14,$1B
+            DB      $13,$15,$14,$19
+            DB      $11,$15,$14,$19
+; Clear animation-complete bit, set death state and pending death initialization.
+Mark_Actor_For_Death:      res     7,(ix+$08)
             set     3,(ix+$00)
             ld      (ix+$1d),$01
             ret
@@ -2363,16 +2389,16 @@ L0DCF:      and     a
 ;
 ; Bit 2 set selects the non-player death request from the active special-actor
 ; state:
-;   LD1EB = 0                    -> R3.B1  MONSTER DEATH
-;   LD1EB != 0, LD1C6 = 0        -> R3.B0  WORLUK DEATH
-;   LD1EB != 0, LD1C6 != 0       -> R4.B0  WIZARD DEATH
+;   Special_Encounter_Active = 0                    -> R3.B1  MONSTER DEATH
+;   Special_Encounter_Active != 0, LD1C6 = 0        -> R3.B0  WORLUK DEATH
+;   Special_Encounter_Active != 0, LD1C6 != 0       -> R4.B0  WIZARD DEATH
 ;*****************************************************************************
 Request_Actor_Death_Sound:
 L0DD6:      bit     2,(ix+$07)
             ld      hl,Sound_Request_2     ; Request bank 2
             jr      z,L0DFA
             inc     hl                  ; -> Sound_Request_3
-            ld      a,(LD1EB)
+            ld      a,(Special_Encounter_Active)
             and     a
             ld      a,$02               ; R3.B1 - MONSTER DEATH
             jr      z,L0DF7
@@ -2397,7 +2423,8 @@ L0DFA:      set     0,(hl)              ; Sound_Request_2 bit 0 (R2.B0) - PLAYER
             and     $07
             or      $38
             jp      Speech_Request_Entry
-L0E0B:      ld      a,(ix+$15)
+; Test projectile coordinate separation within eight units on each axis.
+Test_Projectile_Interception:      ld      a,(ix+$15)
             sub     (iy+$15)
             add     a,$08
             cp      $11
@@ -2415,8 +2442,8 @@ L0E0B:      ld      a,(ix+$15)
 ; Sample coin/service inputs, debounce their latches, apply the selected coinage
 ; table, update protected credit state, and request the coin-up sound when a new
 ; credited event is accepted. Called once from the main IM2 frame path.
-Process_Coin_Inputs_And_Credits:
-L0E2B:      ld      hl,LD341
+Process_Coin_Inputs_And_Credits: ; L0E2B (legacy address)
+            ld      hl,LD341
             ld      d,$00
             call    L0F00
             ld      hl,LD343
@@ -2633,234 +2660,1075 @@ L0F6E:      ld      (hl),c
 
 ; Command stream data begins at $0F70. The game stream begins at $10FD.
 ATTRACT_COMMAND_STREAM:
-            DB      $07,$08,$00,$49,$D3,$81,$17,$92
-            DB      $17,$84,$16,$A0,$08,$FE,$15,$0C
-            DB      $08,$00,$00,$00,$D3,$D5,$18,$07
-            DB      $08,$0C,$E1,$D1,$CA,$07,$DA,$32
-            DB      $14,$14,$00,$0B,$08,$04,$CA,$07
-            DB      $23,$33,$13,$15,$05,$0A,$03,$04
-            DB      $E4,$07,$02,$28,$A1,$0C,$97,$16
-            DB      $07,$08,$32,$CB,$D1,$20,$08,$4F
-            DB      $D3,$B8,$0F,$07,$08,$33,$CB,$D1
-            DB      $CA,$07,$CB,$D1,$0A,$89,$11,$6E
-            DB      $2D,$0C,$07,$08,$35,$CB,$D1,$20
-            DB      $08,$4F,$D3,$D2,$0F,$07,$08,$37
-            DB      $CB,$D1,$CA,$07,$CB,$D1,$0A,$B1
-            DB      $11,$96,$2D,$0C,$D4,$19,$5A,$08
-            DB      $08,$3E,$10,$20,$08,$3C,$D0,$F3
-            DB      $0F,$07,$08,$01,$44,$D2,$5A,$08
-            DB      $03,$3E,$10,$84,$16,$2B,$08,$3C
-            DB      $D0,$34,$10,$2B,$08,$48,$D3,$34
-            DB      $10,$E4,$07,$01,$B0,$B9,$0C,$8F
-            DB      $19,$A0,$08,$23,$15,$2B,$08,$03
-            DB      $D3,$E6,$10,$4F,$08,$1E,$61,$1F
-            DB      $81,$07,$0F,$19,$37,$06,$3A,$94
-            DB      $19,$A0,$08,$23,$15,$2B,$08,$03
-            DB      $D3,$E6,$10,$4F,$08,$1E,$61,$1F
-            DB      $68,$08,$F3,$0F,$E4,$07,$0F,$B0
-            DB      $B9,$0C,$68,$08,$07,$10,$2B,$08
-            DB      $3C,$D0,$52,$10,$A0,$08,$7B,$13
-            DB      $2B,$08,$03,$D3,$E6,$10,$68,$08
-            DB      $70,$0F,$73,$17,$93,$00,$84,$16
-            DB      $BC,$16,$61,$1F,$AE,$08,$0C,$08
-            DB      $00,$00,$1B,$D3,$0C,$08,$00,$00
-            DB      $1D,$D3,$07,$08,$00,$02,$D3,$52
-            DB      $17,$08,$07,$E4,$07,$0A,$20,$A2
-            DB      $0C,$E4,$07,$05,$38,$8A,$0C,$5A
-            DB      $08,$0F,$68,$13,$03,$17,$CA,$07
-            DB      $CB,$D1,$02,$22,$00,$CD,$3C,$08
-            DB      $D9,$07,$12,$28,$00,$C7,$3C,$0C
-            DB      $E4,$07,$03,$50,$72,$08,$E4,$07
-            DB      $05,$78,$4A,$0C,$36,$08,$01,$3C
-            DB      $D0,$B5,$10,$E4,$07,$04,$90,$32
-            DB      $04,$68,$08,$C7,$10,$E4,$07,$06
-            DB      $90,$32,$04,$E4,$07,$07,$A0,$22
-            DB      $04,$E4,$07,$17,$B0,$12,$04,$C7
-            DB      $16,$2F,$1E,$EC,$16,$20,$20,$08
-            DB      $53,$D3,$D7,$10,$EC,$16,$08,$A0
-            DB      $08,$23,$15,$4F,$08,$02,$61,$1F
-            DB      $20,$08,$03,$D3,$D7,$10,$07,$08
-            DB      $01,$44,$D2,$93,$00,$A0,$08,$FE
-            DB      $15,$0C,$08,$00,$00,$1B,$D3,$0C
-            DB      $08,$00,$00,$1D,$D3
+; $0F70-$10FC: native handler words followed by handler-specific operands.
+; Numeric handler addresses retain their original values pending semantic naming.
+            DW      Stream_Write_Byte ; $0F70
+            DB      $00
+            DW      $D349
+            DW      Read_Attract_Sound_DIP ; $0F75
+            DW      Read_Starting_Lives_DIP ; $0F77
+            DW      Save_Persistent_Game_State ; $0F79
+            DW      Enter_Nested_Command_Stream ; $0F7B
+            DW      $15FE
+            DW      Stream_Write_Word ; $0F7F
+            DW      $0000
+            DW      P1_Lives
+            DW      Draw_Radar_Grid ; $0F85
+            DW      Stream_Write_Byte ; $0F87
+            DB      $0C
+            DW      $D1E1
+            DW      Stream_Print_Explicit_Text ; $0F8C
+            DW      $32DA
+            DB      $14
+            DW      $0014
+            DW      $080B
+            DB      $04
+            DW      Stream_Print_Explicit_Text ; $0F96
+            DW      $3323
+            DB      $13
+            DW      $0515
+            DW      $030A
+            DB      $04
+            DW      Stream_Print_Localized_Row ; $0FA0
+            DB      $02
+            DB      $28
+            DB      $A1
+            DB      $0C
+            DW      Load_Worriors_Text_Buffer ; $0FA6
+            DW      Stream_Write_Byte ; $0FA8
+            DB      $32
+            DW      $D1CB
+            DW      Stream_Jump_If_Zero ; $0FAD
+            DW      Starting_Lives_Dip
+            DW      Attract_Stream_0FB8
+            DW      Stream_Write_Byte ; $0FB3
+            DB      $33
+            DW      $D1CB
+Attract_Stream_0FB8:
+            DW      Stream_Print_Explicit_Text ; $0FB8
+            DW      $D1CB
+            DB      $0A
+            DW      $1189
+            DW      $2D6E
+            DB      $0C
+            DW      Stream_Write_Byte ; $0FC2
+            DB      $35
+            DW      $D1CB
+            DW      Stream_Jump_If_Zero ; $0FC7
+            DW      Starting_Lives_Dip
+            DW      Attract_Stream_0FD2
+            DW      Stream_Write_Byte ; $0FCD
+            DB      $37
+            DW      $D1CB
+Attract_Stream_0FD2:
+            DW      Stream_Print_Explicit_Text ; $0FD2
+            DW      $D1CB
+            DB      $0A
+            DW      $11B1
+            DW      $2D96
+            DB      $0C
+            DW      Draw_Stored_Score_Tables ; $0FDC
+            DW      Stream_Start_Timer_Group_1 ; $0FDE
+            DB      $08
+            DW      Attract_Stream_103E
+            DW      Stream_Jump_If_Zero ; $0FE3
+            DW      Credits
+            DW      Attract_Stream_0FF3
+            DW      Stream_Write_Byte ; $0FE9
+            DB      $01
+            DW      Sound_Service_Enabled
+            DW      Stream_Start_Timer_Group_1 ; $0FEE
+            DB      $03
+            DW      Attract_Stream_103E
+Attract_Stream_0FF3:
+            DW      Save_Persistent_Game_State ; $0FF3
+            DW      Stream_Jump_If_Nonzero ; $0FF5
+            DW      Credits
+            DW      Attract_Stream_1034
+            DW      Stream_Jump_If_Nonzero ; $0FFB
+            DW      Free_Play_Enabled
+            DW      Attract_Stream_1034
+            DW      Stream_Print_Localized_Row ; $1001
+            DB      $01
+            DB      $B0
+            DB      $B9
+            DB      $0C
+Attract_Stream_1007:
+            DW      Draw_Copyright_At_Record_Positions ; $1007
+            DW      Enter_Nested_Command_Stream ; $1009
+            DW      $1523
+            DW      Stream_Jump_If_Nonzero ; $100D
+            DW      Game_Mode
+            DW      Attract_Stream_10E6
+            DW      Stream_Start_Timer_Group_2 ; $1013
+            DB      $1E
+            DW      Repeat_Game_Service_Command ; $1016
+            DW      Stream_Print_Buffer_With_Orientation ; $1018
+            DB      $0F
+            DW      $3719
+            DW      $3A06
+            DW      Draw_Coin_Prompt_At_Record_Positions ; $101F
+            DW      Enter_Nested_Command_Stream ; $1021
+            DW      $1523
+            DW      Stream_Jump_If_Nonzero ; $1025
+            DW      Game_Mode
+            DW      Attract_Stream_10E6
+            DW      Stream_Start_Timer_Group_2 ; $102B
+            DB      $1E
+            DW      Repeat_Game_Service_Command ; $102E
+            DW      Stream_Jump ; $1030
+            DW      Attract_Stream_0FF3
+Attract_Stream_1034:
+            DW      Stream_Print_Localized_Row ; $1034
+            DB      $0F
+            DB      $B0
+            DB      $B9
+            DB      $0C
+            DW      Stream_Jump ; $103A
+            DW      Attract_Stream_1007
+Attract_Stream_103E:
+            DW      Stream_Jump_If_Nonzero ; $103E
+            DW      Credits
+            DW      Attract_Stream_1052
+            DW      Enter_Nested_Command_Stream ; $1044
+            DW      $137B
+            DW      Stream_Jump_If_Nonzero ; $1048
+            DW      Game_Mode
+            DW      Attract_Stream_10E6
+            DW      Stream_Jump ; $104E
+            DW      ATTRACT_COMMAND_STREAM
+Attract_Stream_1052:
+            DW      Restart_Dispatcher ; $1052
+            DW      Initialize_Interrupt_Vector_And_Palette ; $1054
+            DW      Save_Persistent_Game_State ; $1056
+            DW      Start_Foreground_Palette_Fade_Out ; $1058
+            DW      Repeat_Game_Service_Command ; $105A
+            DW      Sys_Init ; $105C
+            DW      Stream_Write_Word ; $105E
+            DW      $0000
+            DW      $D31B
+            DW      Stream_Write_Word ; $1064
+            DW      $0000
+            DW      $D31D
+            DW      Stream_Write_Byte ; $106A
+            DB      $00
+            DW      Dungeon_Number
+            DW      Stream_Request_Randomized_Speech ; $106F
+            DB      $08
+            DB      $07
+            DW      Stream_Print_Localized_Row ; $1073
+            DB      $0A
+            DB      $20
+            DB      $A2
+            DB      $0C
+            DW      Stream_Print_Localized_Row ; $1079
+            DB      $05
+            DB      $38
+            DB      $8A
+            DB      $0C
+            DW      Stream_Start_Timer_Group_1 ; $107F
+            DB      $0F
+            DW      $1368
+            DW      Format_Credits_For_Display ; $1084
+            DW      Stream_Print_Explicit_Text ; $1086
+            DW      $D1CB
+            DB      $02
+            DW      $0022
+            DW      $3CCD
+            DB      $08
+            DW      Stream_Print_Localized_At_Address ; $1090
+            DB      $12
+            DW      $0028
+            DW      $3CC7
+            DB      $0C
+            DW      Stream_Print_Localized_Row ; $1098
+            DB      $03
+            DB      $50
+            DB      $72
+            DB      $08
+            DW      Stream_Print_Localized_Row ; $109E
+            DB      $05
+            DB      $78
+            DB      $4A
+            DB      $0C
+            DW      Stream_Jump_If_Immediate_GE_Byte ; $10A4
+            DB      $01
+            DW      Credits
+            DW      Attract_Stream_10B5
+            DW      Stream_Print_Localized_Row ; $10AB
+            DB      $04
+            DB      $90
+            DB      $32
+            DB      $04
+            DW      Stream_Jump ; $10B1
+            DW      Attract_Stream_10C7
+Attract_Stream_10B5:
+            DW      Stream_Print_Localized_Row ; $10B5
+            DB      $06
+            DB      $90
+            DB      $32
+            DB      $04
+            DW      Stream_Print_Localized_Row ; $10BB
+            DB      $07
+            DB      $A0
+            DB      $22
+            DB      $04
+            DW      Stream_Print_Localized_Row ; $10C1
+            DB      $17
+            DB      $B0
+            DB      $12
+            DB      $04
+Attract_Stream_10C7:
+            DW      Start_Foreground_Palette_Fade_In ; $10C7
+            DW      Initialize_Primary_Life_Display ; $10C9
+            DW      Fetch_Sound_Request_From_Stream ; $10CB
+            DB      $20
+            DW      Stream_Jump_If_Zero ; $10CE
+            DW      $D353
+            DW      Attract_Stream_10D7
+            DW      Fetch_Sound_Request_From_Stream ; $10D4
+            DB      $08
+Attract_Stream_10D7:
+            DW      Enter_Nested_Command_Stream ; $10D7
+            DW      $1523
+            DW      Stream_Start_Timer_Group_2 ; $10DB
+            DB      $02
+            DW      Repeat_Game_Service_Command ; $10DE
+            DW      Stream_Jump_If_Zero ; $10E0
+            DW      Game_Mode
+            DW      Attract_Stream_10D7
+Attract_Stream_10E6:
+            DW      Stream_Write_Byte ; $10E6
+            DB      $01
+            DW      Sound_Service_Enabled
+            DW      Initialize_Interrupt_Vector_And_Palette ; $10EB
+            DW      Enter_Nested_Command_Stream ; $10ED
+            DW      $15FE
+            DW      Stream_Write_Word ; $10F1
+            DW      $0000
+            DW      $D31B
+            DW      Stream_Write_Word ; $10F7
+            DW      $0000
+            DW      $D31D
 GAME_COMMAND_STREAM:
-            DB      $2B,$08,$D9
-            DB      $D1,$CD,$12,$75,$16,$84,$16,$A3
-            DB      $16,$E0,$08,$09,$AA,$61,$32,$C4
-            DB      $52,$FB,$6C,$07,$08,$01,$49,$D3
-            DB      $20,$08,$50,$D3,$2B,$11,$81,$07
-            DB      $14,$64,$2D,$5B,$30,$E4,$07,$14
-            DB      $91,$9A,$08,$EC,$16,$01,$4F,$08
-            DB      $78,$61,$1F,$E0,$08,$02,$AA,$C3
-            DB      $32,$80,$62,$3F,$5D,$4F,$08,$3C
-            DB      $61,$1F,$BC,$16,$61,$1F,$AE,$08
-            DB      $20,$08,$51,$D3,$74,$11,$07,$08
-            DB      $01,$EC,$D1,$EC,$16,$02,$E0,$08
-            DB      $06,$55,$C5,$32,$10,$40,$AF,$7F
-            DB      $E0,$08,$05,$AA,$43,$31,$14,$4F
-            DB      $AB,$70,$E0,$08,$07,$FF,$F1,$32
-            DB      $0C,$5E,$B3,$61,$42,$16,$20,$08
-            DB      $CA,$D1,$87,$11,$E4,$07,$09,$90
-            DB      $32,$0C,$07,$08,$01,$EC,$D1,$20
-            DB      $08,$EC,$D1,$AE,$11,$C7,$16,$2B
-            DB      $08,$18,$D3,$A3,$11,$4F,$08,$3C
-            DB      $61,$1F,$52,$17,$20,$07,$4F,$08
-            DB      $B4,$61,$1F,$4F,$08,$78,$61,$1F
-            DB      $BC,$16,$61,$1F,$AE,$08,$79,$1A
-            DB      $2F,$18,$A0,$08,$3D,$13,$07,$08
-            DB      $80,$41,$D2,$07,$08,$07,$45,$D0
-            DB      $36,$08,$00,$50,$D3,$E4,$11,$36
-            DB      $08,$01,$50,$D3,$DC,$11,$52,$17
-            DB      $48,$07,$E4,$07,$16,$91,$9A,$0C
-            DB      $68,$08,$12,$12,$52,$17,$40,$07
-            DB      $68,$08,$F8,$11,$52,$17,$10,$0F
-            DB      $2B,$08,$18,$D3,$F8,$11,$E4,$07
-            DB      $15,$91,$9A,$0C,$68,$08,$12,$12
-            DB      $A0,$08,$0F,$16,$1F,$17,$16,$08
-            DB      $01,$02,$D3,$12,$12,$81,$07,$14
-            DB      $64,$2D,$5B,$30,$E4,$07,$10,$91
-            DB      $9A,$0C,$61,$1F,$4F,$08,$1E,$61
-            DB      $1F,$68,$08,$FD,$10,$2B,$08,$F1
-            DB      $D1,$25,$12,$50,$1F,$2B,$08,$F2
-            DB      $D1,$2D,$12,$24,$1F,$C5,$17,$2B
-            DB      $08,$F1,$D1,$37,$12,$50,$1F,$2B
-            DB      $08,$F2,$D1,$3F,$12,$24,$1F,$81
-            DB      $07,$14,$64,$2D,$5B,$30,$CA,$07
-            DB      $0B,$33,$06,$72,$2D,$4D,$30,$08
-            DB      $61,$1F,$20,$08,$D8,$D1,$9D,$12
-            DB      $81,$07,$14,$64,$2D,$5B,$30,$E4
-            DB      $07,$11,$91,$9A,$08,$4F,$08,$0A
-            DB      $61,$1F,$2B,$08,$C6,$D1,$79,$12
-            DB      $4F,$08,$78,$61,$1F,$68,$08,$FD
-            DB      $10,$CA,$07,$11,$33,$0D,$6C,$2D
-            DB      $53,$30,$0C,$20,$08,$03,$D3,$FD
-            DB      $10,$61,$1F
-; $128B selects the Worluk result palette path using Special_Actor_Color_State.
-; A kill falls through to $1291, writes $20 to the foreground flash countdown,
-; then $1296 starts a five-second Timer Group 1 delay.  The resumed kill path
-; reaches $12A7 and writes $20 to the background-cycle countdown at $D1BB.
-; A Worluk escape branches to $12B0, skipping the foreground flash and seeding
-; the same $D1BB background cycle immediately.
-            DW      Stream_Jump_If_Nonzero
+; $10FD-$161D: gameplay and shared nested command streams.
+; Handler-specific inline operands follow each native address.
+; Gameplay entry and dungeon presentation
+            DW      Stream_Jump_If_Nonzero ; $10FD
+            DW      $D1D9
+            DW      Game_Stream_12CD
+            DW      Reset_Maze_Selection_When_Exhausted ; $1103
+            DW      Save_Persistent_Game_State ; $1105
+            DW      Transfer_Dungeon_State_Byte ; $1107
+            DW      Stream_Draw_Enlarged_Text ; $1109
+            DB      $09
+            DB      $AA
+            DW      $3261
+            DW      $52C4
+            DW      $6CFB
+            DW      Stream_Write_Byte ; $1113
+            DB      $01
+            DW      $D349
+            DW      Stream_Jump_If_Zero ; $1118
+            DW      Dungeon_Class
+            DW      Game_Stream_112B
+            DW      Stream_Print_Buffer_With_Orientation ; $111E
+            DB      $14
+            DW      $2D64
+            DW      $305B
+            DW      Stream_Print_Localized_Row ; $1125
+            DB      $14
+            DB      $91
+            DB      $9A
+            DB      $08
+Game_Stream_112B:
+            DW      Fetch_Sound_Request_From_Stream ; $112B
+            DB      $01
+            DW      Stream_Start_Timer_Group_2 ; $112E
+            DB      $78
+            DW      Repeat_Game_Service_Command ; $1131
+            DW      Stream_Draw_Enlarged_Text ; $1133
+            DB      $02
+            DB      $AA
+            DW      $32C3
+            DW      $6280
+            DW      $5D3F
+            DW      Stream_Start_Timer_Group_2 ; $113D
+            DB      $3C
+            DW      Repeat_Game_Service_Command ; $1140
+            DW      Start_Foreground_Palette_Fade_Out ; $1142
+            DW      Repeat_Game_Service_Command ; $1144
+            DW      Sys_Init ; $1146
+            DW      Stream_Jump_If_Zero ; $1148
+            DW      $D351
+            DW      Game_Stream_1174
+            DW      Stream_Write_Byte ; $114E
+            DB      $01
+            DW      $D1EC
+            DW      Fetch_Sound_Request_From_Stream ; $1153
+            DB      $02
+            DW      Stream_Draw_Enlarged_Text ; $1156
+            DB      $06
+            DB      $55
+            DW      $32C5
+            DW      $4010
+            DW      $7FAF
+            DW      Stream_Draw_Enlarged_Text ; $1160
+            DB      $05
+            DB      $AA
+            DW      $3143
+            DW      $4F14
+            DW      $70AB
+            DW      Stream_Draw_Enlarged_Text ; $116A
+            DB      $07
+            DB      $FF
+            DW      $32F1
+            DW      $5E0C
+            DW      $61B3
+Game_Stream_1174:
+            DW      Check_Bonus_Life_Threshold ; $1174
+            DW      Stream_Jump_If_Zero ; $1176
+            DW      $D1CA
+            DW      Game_Stream_1187
+            DW      Stream_Print_Localized_Row ; $117C
+            DB      $09
+            DB      $90
+            DB      $32
+            DB      $0C
+            DW      Stream_Write_Byte ; $1182
+            DB      $01
+            DW      $D1EC
+Game_Stream_1187:
+            DW      Stream_Jump_If_Zero ; $1187
+            DW      $D1EC
+            DW      Game_Stream_11AE
+            DW      Start_Foreground_Palette_Fade_In ; $118D
+            DW      Stream_Jump_If_Nonzero ; $118F
+            DW      Maze_Index
+            DW      Game_Stream_11A3
+            DW      Stream_Start_Timer_Group_2 ; $1195
+            DB      $3C
+            DW      Repeat_Game_Service_Command ; $1198
+            DW      Stream_Request_Randomized_Speech ; $119A
+            DB      $20
+            DB      $07
+            DW      Stream_Start_Timer_Group_2 ; $119E
+            DB      $B4
+            DW      Repeat_Game_Service_Command ; $11A1
+Game_Stream_11A3:
+            DW      Stream_Start_Timer_Group_2 ; $11A3
+            DB      $78
+            DW      Repeat_Game_Service_Command ; $11A6
+            DW      Start_Foreground_Palette_Fade_Out ; $11A8
+            DW      Repeat_Game_Service_Command ; $11AA
+            DW      Sys_Init ; $11AC
+Game_Stream_11AE:
+            DW      Load_And_Expand_Selected_Maze ; $11AE
+            DW      Draw_Fixed_Maze_Boundaries ; $11B0
+            DW      Enter_Nested_Command_Stream ; $11B2
+            DW      Game_Stream_133D
+            DW      Stream_Write_Byte ; $11B6
+            DB      $80
+            DW      Sound_Request_2
+            DW      Stream_Write_Byte ; $11BB
+            DB      $07
+            DW      $D045
+            DW      Stream_Jump_If_Immediate_GE_Byte ; $11C0
+            DB      $00
+            DW      Dungeon_Class
+            DW      Game_Stream_11E4
+            DW      Stream_Jump_If_Immediate_GE_Byte ; $11C7
+            DB      $01
+            DW      Dungeon_Class
+            DW      Game_Stream_11DC
+            DW      Stream_Request_Randomized_Speech ; $11CE
+            DB      $48
+            DB      $07
+            DW      Stream_Print_Localized_Row ; $11D2
+            DB      $16
+            DB      $91
+            DB      $9A
+            DB      $0C
+            DW      Stream_Jump ; $11D8
+            DW      Game_Stream_1212
+Game_Stream_11DC:
+            DW      Stream_Request_Randomized_Speech ; $11DC
+            DB      $40
+            DB      $07
+            DW      Stream_Jump ; $11E0
+            DW      Game_Stream_11F8
+Game_Stream_11E4:
+            DW      Stream_Request_Randomized_Speech ; $11E4
+            DB      $10
+            DB      $0F
+            DW      Stream_Jump_If_Nonzero ; $11E8
+            DW      Maze_Index
+            DW      Game_Stream_11F8
+            DW      Stream_Print_Localized_Row ; $11EE
+            DB      $15
+            DB      $91
+            DB      $9A
+            DB      $0C
+            DW      Stream_Jump ; $11F4
+            DW      Game_Stream_1212
+Game_Stream_11F8:
+            DW      Enter_Nested_Command_Stream ; $11F8
+            DW      Game_Stream_160F
+            DW      Format_Dungeon_For_Display ; $11FC
+            DW      Stream_Jump_If_Byte_Not_Equal ; $11FE
+            DB      $01
+            DW      Dungeon_Number
+            DW      Game_Stream_1212
+            DW      Stream_Print_Buffer_With_Orientation ; $1205
+            DB      $14
+            DW      $2D64
+            DW      $305B
+            DW      Stream_Print_Localized_Row ; $120C
+            DB      $10
+            DB      $91
+            DB      $9A
+            DB      $0C
+Game_Stream_1212:
+            DW      Repeat_Game_Service_Command ; $1212
+            DW      Stream_Start_Timer_Group_2 ; $1214
+            DB      $1E
+            DW      Repeat_Game_Service_Command ; $1217
+            DW      Stream_Jump ; $1219
+            DW      GAME_COMMAND_STREAM
+            DW      Stream_Jump_If_Nonzero ; $121D
+            DW      $D1F1
+            DW      Game_Stream_1225
+            DW      Draw_Left_Status_Block ; $1223
+Game_Stream_1225:
+            DW      Stream_Jump_If_Nonzero ; $1225
+            DW      $D1F2
+            DW      Game_Stream_122D
+            DW      Draw_Right_Status_Block ; $122B
+Game_Stream_122D:
+            DW      Draw_Maze_From_Expanded_Cells ; $122D
+            DW      Stream_Jump_If_Nonzero ; $122F
+            DW      $D1F1
+            DW      Game_Stream_1237
+            DW      Draw_Left_Status_Block ; $1235
+Game_Stream_1237:
+            DW      Stream_Jump_If_Nonzero ; $1237
+            DW      $D1F2
+            DW      Game_Stream_123F
+            DW      Draw_Right_Status_Block ; $123D
+Game_Stream_123F:
+            DW      Stream_Print_Buffer_With_Orientation ; $123F
+            DB      $14
+            DW      $2D64
+            DW      $305B
+            DW      Stream_Print_Explicit_Text ; $1246
+            DW      $330B
+            DB      $06
+            DW      $2D72
+            DW      $304D
+            DB      $08
+            DW      Repeat_Game_Service_Command ; $1250
+            DW      Stream_Jump_If_Zero ; $1252
             DW      Special_Actor_Color_State
-            DW      $12B0
-            DW      Stream_Write_Byte
+            DW      Game_Stream_129D
+            DW      Stream_Print_Buffer_With_Orientation ; $1258
+            DB      $14
+            DW      $2D64
+            DW      $305B
+            DW      Stream_Print_Localized_Row ; $125F
+            DB      $11
+            DB      $91
+            DB      $9A
+            DB      $08
+Game_Stream_1265:
+            DW      Stream_Start_Timer_Group_2 ; $1265
+            DB      $0A
+            DW      Repeat_Game_Service_Command ; $1268
+            DW      Stream_Jump_If_Nonzero ; $126A
+            DW      $D1C6
+            DW      Game_Stream_1279
+            DW      Stream_Start_Timer_Group_2 ; $1270
+            DB      $78
+            DW      Repeat_Game_Service_Command ; $1273
+            DW      Stream_Jump ; $1275
+            DW      GAME_COMMAND_STREAM
+Game_Stream_1279:
+            DW      Stream_Print_Explicit_Text ; $1279
+            DW      $3311
+            DB      $0D
+            DW      $2D6C
+            DW      $3053
+            DB      $0C
+            DW      Stream_Jump_If_Zero ; $1283
+            DW      Game_Mode
+            DW      GAME_COMMAND_STREAM
+            DW      Repeat_Game_Service_Command ; $1289
+; Worluk result: kill path flashes foreground; escape skips to background cycle
+Game_Stream_128B:
+            DW      Stream_Jump_If_Nonzero ; $128B
+            DW      Special_Actor_Color_State
+            DW      Game_Stream_12B0
+Game_Stream_1291:
+            DW      Stream_Write_Byte ; $1291
             DB      $20
             DW      Worluk_Death_Flash_Countdown
-            DB      $5A,$08
-            DB      $05,$FD,$10,$61,$1F,$CA,$07,$C5
-            DB      $32,$0C,$6D,$2D,$53,$30,$08,$07
-            DB      $08,$20,$BB,$D1,$68,$08,$65,$12
-            DB      $07,$08,$20,$BB,$D1,$81,$07,$14
-            DB      $64,$2D,$5B,$30,$E4,$07,$11,$91
-            DB      $9A,$08,$8C,$17,$4F,$08,$B4,$61
-            DB      $1F,$68,$08,$FD,$10,$84,$16,$07
-            DB      $08,$0C,$E1,$D1,$E0,$08,$09,$FA
-            DB      $D1,$32,$A4,$59,$1B,$66,$81,$07
-            DB      $14,$64,$2D,$5B,$30,$A0,$08,$0F
-            DB      $16,$1F,$17,$52,$17,$30,$07,$4F
-            DB      $08,$01,$61,$1F,$2B,$08,$45,$D2
-            DB      $EF,$12,$5A,$08,$07,$70,$0F,$EC
-            DB      $16,$10,$20,$08,$3C,$D0,$0E,$13
-            DB      $E4,$07,$0F,$B0,$B9,$0C,$A0,$08
-            DB      $23,$15,$2B,$08,$03,$D3,$E6,$10
-            DB      $4F,$08,$1E,$61,$1F,$20,$08,$3C
-            DB      $D0,$02,$13,$81,$07,$0F,$19,$37
-            DB      $06,$3A,$A0,$08,$23,$15,$2B,$08
-            DB      $03,$D3,$E6,$10,$4F,$08,$1E,$61
-            DB      $1F,$68,$08,$02,$13,$AA,$17,$CE
-            DB      $1C,$D5,$18,$07,$08,$0C,$E1,$D1
-            DB      $07,$08,$01,$47,$D0,$C7,$16,$4F
-            DB      $08,$03,$61,$1F,$2B,$08,$C1,$D1
-            DB      $4F,$13,$B3,$29,$07,$08,$01,$DB
-            DB      $D1,$07,$08,$01,$D7,$D1,$AA,$08
-            DB      $A0,$08,$7B,$13,$BC,$16,$61,$1F
-            DB      $AE,$08,$07,$08,$01,$53,$D3,$68
-            DB      $08,$84,$10,$93,$00,$42,$2D,$AE
-            DB      $08,$C7,$16,$ED,$1C,$CA,$07,$F8
-            DB      $32,$06,$56,$01,$69,$3E,$04,$CA
-            DB      $07,$36,$33,$03,$6E,$01,$51,$3E
-            DB      $04,$D9,$07,$08,$78,$01,$47,$3E
-            DB      $04,$CA,$07,$FE,$32,$06,$16,$0A
-            DB      $A9,$35,$08,$CA,$07,$39,$33,$03
-            DB      $2E,$0A,$91,$35,$08,$D9,$07,$08
-            DB      $38,$0A,$87,$35,$08,$CA,$07,$04
-            DB      $33,$07,$D4,$12,$EB,$2C,$0C,$CA
-            DB      $07,$3C,$33,$03,$EE,$12,$D1,$2C
-            DB      $0C,$D9,$07,$08,$F8,$12,$C7,$2C
-            DB      $0C,$CA,$07,$1B,$33,$07,$94,$1B
-            DB      $2B,$24,$04,$CA,$07,$3F,$33,$04
-            DB      $AC,$1B,$13,$24,$04,$D9,$07,$08
-            DB      $B8,$1B,$07,$24,$04,$CA,$07,$1B
-            DB      $33,$07,$54,$24,$6B,$1B,$08,$CA
-            DB      $07,$3F,$33,$04,$6C,$24,$53,$1B
-            DB      $08,$D9,$07,$08,$78,$24,$47,$1B
-            DB      $08,$CA,$07,$0B,$33,$06,$16,$2D
-            DB      $A9,$12,$0C,$CA,$07,$3F,$33,$04
-            DB      $2C,$2D,$93,$12,$0C,$D9,$07,$08
-            DB      $38,$2D,$87,$12,$0C,$CA,$07,$C5
-            DB      $32,$0C,$2C,$32,$93,$0D,$0C,$CA
-            DB      $07,$11,$33,$0D,$C8,$3A,$F7,$04
-            DB      $08,$CA,$07,$43,$33,$04,$EC,$3A
-            DB      $D3,$04,$08,$D9,$07,$08,$F8,$3A
-            DB      $C7,$04,$08,$63,$17,$5A,$08,$0A
-            DB      $5E,$14,$68,$08,$08,$15,$93,$00
-            DB      $AE,$08,$E4,$07,$0B,$40,$59,$0C
-            DB      $E4,$07,$0C,$50,$49,$0C,$B9,$07
-            DB      $F0,$32,$01,$27,$1E,$0C,$2F,$18
-            DB      $C7,$16,$5A,$08,$07,$83,$14,$68
-            DB      $08,$08,$15,$BC,$16,$61,$1F,$AE
-            DB      $08,$79,$1A,$B9,$07,$EF,$32,$01
-            DB      $27,$32,$0C,$E4,$07,$0D,$B0,$C9
-            DB      $0C,$E4,$07,$0E,$C0,$B9,$0C,$AA
-            DB      $17,$07,$08,$01,$47,$D0,$C7,$16
-            DB      $4F,$08,$03,$61,$1F,$2B,$08,$C1
-            DB      $D1,$A8,$14,$0C,$08,$04,$04,$00
-            DB      $D3,$20,$08,$4F,$D3,$C5,$14,$0C
-            DB      $08,$06,$06,$00,$D3,$CE,$1C,$1E
-            DB      $16,$B3,$29,$07,$08,$01,$DB,$D1
-            DB      $07,$08,$01,$D7,$D1,$07,$08,$01
-            DB      $C9,$D1,$07,$08,$01,$46,$D0,$5A
-            DB      $08,$0A,$E8,$14,$68,$08,$08,$15
-            DB      $BC,$16,$61,$1F,$AE,$08,$79,$1A
-            DB      $1E,$16,$2F,$18,$A0,$08,$3D,$13
-            DB      $E4,$07,$10,$91,$9A,$0C,$07,$08
-            DB      $01,$46,$D0,$5A,$08,$0A,$21,$15
-            DB      $07,$08,$04,$40,$D2,$A0,$08,$23
-            DB      $15,$4F,$08,$02,$61,$1F,$20,$08
-            DB      $03,$D3,$0D,$15,$07,$08,$01,$53
-            DB      $D0,$AA,$08,$42,$08,$40,$81,$15
-            DB      $2B,$08,$48,$D3,$35,$15,$36,$08
-            DB      $01,$3C,$D0,$DA,$15,$07,$08,$02
-            DB      $03,$D3,$0C,$08,$10,$10,$19,$D3
-            DB      $0C,$08,$02,$02,$00,$D3,$20,$08
-            DB      $4F,$D3,$52,$15,$0C,$08,$03,$03
-            DB      $00,$D3,$2B,$08,$48,$D3,$5F,$15
-            DB      $36,$08,$03,$3C,$D0,$7B,$15,$0C
-            DB      $08,$20,$20,$19,$D3,$0C,$08,$05
-            DB      $05,$00,$D3,$20,$08,$4F,$D3,$77
-            DB      $15,$0C,$08,$07,$07,$00,$D3,$AC
-            DB      $16,$AC,$16,$AC,$16,$AC,$16,$AA
-            DB      $08,$42,$08,$20,$DA,$15,$2B,$08
-            DB      $48,$D3,$93,$15,$36,$08,$00,$3C
-            DB      $D0,$DA,$15,$07,$08,$01,$03,$D3
-            DB      $0C,$08,$02,$02,$00,$D3,$20,$08
-            DB      $4F,$D3,$AA,$15,$0C,$08,$03,$03
-            DB      $00,$D3,$0C,$08,$00,$10,$19,$D3
-            DB      $2B,$08,$48,$D3,$BD,$15,$36,$08
-            DB      $01,$3C,$D0,$D6,$15,$07,$08,$20
-            DB      $1A,$D3,$0C,$08,$05,$05,$00,$D3
-            DB      $20,$08,$4F,$D3,$D4,$15,$0C,$08
-            DB      $07,$07,$00,$D3,$AC,$16,$AC,$16
-            DB      $AA,$08,$2B,$08,$3C,$D0,$FC,$15
-            DB      $DE,$16,$20,$08,$DE,$D1,$FC,$15
-            DB      $2B,$08,$E4,$D1,$FC,$15,$07,$08
-            DB      $01,$44,$D2,$07,$08,$01,$E4,$D1
-            DB      $52,$17,$00,$07,$AA,$08,$9E,$17
-            DB      $D2,$16,$AE,$08,$79,$17,$07,$08
-            DB      $00,$02,$D3,$42,$2D,$AA,$08,$F8
-            DB      $16,$E4,$07,$13,$91,$9A,$0C,$07
-            DB      $08,$00,$E2,$D1,$AA,$08
+Game_Stream_1296:
+            DW      Stream_Start_Timer_Group_1 ; $1296
+            DB      $05
+            DW      GAME_COMMAND_STREAM
+            DW      Repeat_Game_Service_Command ; $129B
+Game_Stream_129D:
+            DW      Stream_Print_Explicit_Text ; $129D
+            DW      $32C5
+            DB      $0C
+            DW      $2D6D
+            DW      $3053
+            DB      $08
+Game_Stream_12A7:
+            DW      Stream_Write_Byte ; $12A7
+            DB      $20
+            DW      $D1BB
+            DW      Stream_Jump ; $12AC
+            DW      Game_Stream_1265
+Game_Stream_12B0:
+            DW      Stream_Write_Byte ; $12B0
+            DB      $20
+            DW      $D1BB
+            DW      Stream_Print_Buffer_With_Orientation ; $12B5
+            DB      $14
+            DW      $2D64
+            DW      $305B
+            DW      Stream_Print_Localized_Row ; $12BC
+            DB      $11
+            DB      $91
+            DB      $9A
+            DB      $08
+            DW      Post_Worluk_Escaped_Sound ; $12C2
+            DW      Stream_Start_Timer_Group_2 ; $12C4
+            DB      $B4
+            DW      Repeat_Game_Service_Command ; $12C7
+            DW      Stream_Jump ; $12C9
+            DW      GAME_COMMAND_STREAM
+Game_Stream_12CD:
+            DW      Save_Persistent_Game_State ; $12CD
+            DW      Stream_Write_Byte ; $12CF
+            DB      $0C
+            DW      $D1E1
+            DW      Stream_Draw_Enlarged_Text ; $12D4
+            DB      $09
+            DB      $FA
+            DW      $32D1
+            DW      $59A4
+            DW      $661B
+            DW      Stream_Print_Buffer_With_Orientation ; $12DE
+            DB      $14
+            DW      $2D64
+            DW      $305B
+            DW      Enter_Nested_Command_Stream ; $12E5
+            DW      Game_Stream_160F
+            DW      Format_Dungeon_For_Display ; $12E9
+            DW      Stream_Request_Randomized_Speech ; $12EB
+            DB      $30
+            DB      $07
+Game_Stream_12EF:
+            DW      Stream_Start_Timer_Group_2 ; $12EF
+            DB      $01
+            DW      Repeat_Game_Service_Command ; $12F2
+            DW      Stream_Jump_If_Nonzero ; $12F4
+            DW      $D245
+            DW      Game_Stream_12EF
+            DW      Stream_Start_Timer_Group_1 ; $12FA
+            DB      $07
+            DW      ATTRACT_COMMAND_STREAM
+            DW      Fetch_Sound_Request_From_Stream ; $12FF
+            DB      $10
+Game_Stream_1302:
+            DW      Stream_Jump_If_Zero ; $1302
+            DW      Credits
+            DW      Game_Stream_130E
+            DW      Stream_Print_Localized_Row ; $1308
+            DB      $0F
+            DB      $B0
+            DB      $B9
+            DB      $0C
+Game_Stream_130E:
+            DW      Enter_Nested_Command_Stream ; $130E
+            DW      Game_Stream_1523
+            DW      Stream_Jump_If_Nonzero ; $1312
+            DW      Game_Mode
+            DW      Attract_Stream_10E6
+            DW      Stream_Start_Timer_Group_2 ; $1318
+            DB      $1E
+            DW      Repeat_Game_Service_Command ; $131B
+            DW      Stream_Jump_If_Zero ; $131D
+            DW      Credits
+            DW      Game_Stream_1302
+            DW      Stream_Print_Buffer_With_Orientation ; $1323
+            DB      $0F
+            DW      $3719
+            DW      $3A06
+            DW      Enter_Nested_Command_Stream ; $132A
+            DW      Game_Stream_1523
+            DW      Stream_Jump_If_Nonzero ; $132E
+            DW      Game_Mode
+            DW      Attract_Stream_10E6
+            DW      Stream_Start_Timer_Group_2 ; $1334
+            DB      $1E
+            DW      Repeat_Game_Service_Command ; $1337
+            DW      Stream_Jump ; $1339
+            DW      Game_Stream_1302
+Game_Stream_133D:
+            DW      Draw_Maze_With_Portal_Gates ; $133D
+            DW      Draw_Player_Lives ; $133F
+            DW      Draw_Radar_Grid ; $1341
+            DW      Stream_Write_Byte ; $1343
+            DB      $0C
+            DW      $D1E1
+            DW      Stream_Write_Byte ; $1348
+            DB      $01
+            DW      $D047
+            DW      Start_Foreground_Palette_Fade_In ; $134D
+Game_Stream_134F:
+            DW      Stream_Start_Timer_Group_2 ; $134F
+            DB      $03
+            DW      Repeat_Game_Service_Command ; $1352
+            DW      Stream_Jump_If_Nonzero ; $1354
+            DW      $D1C1
+            DW      Game_Stream_134F
+            DW      Initialize_Dungeon_Enemy_Records ; $135A
+            DW      Stream_Write_Byte ; $135C
+            DB      $01
+            DW      $D1DB
+            DW      Stream_Write_Byte ; $1361
+            DB      $01
+            DW      $D1D7
+            DW      Leave_Nested_Command_Stream ; $1366
+; Shared attract continuation
+Game_Stream_1368:
+            DW      Enter_Nested_Command_Stream ; $1368
+            DW      Game_Stream_137B
+            DW      Start_Foreground_Palette_Fade_Out ; $136C
+            DW      Repeat_Game_Service_Command ; $136E
+            DW      Sys_Init ; $1370
+            DW      Stream_Write_Byte ; $1372
+            DB      $01
+            DW      $D353
+            DW      Stream_Jump ; $1377
+            DW      $1084
+Game_Stream_137B:
+            DW      Initialize_Interrupt_Vector_And_Palette ; $137B
+            DW      Select_Next_Maze_Index ; $137D
+            DW      Sys_Init ; $137F
+            DW      Start_Foreground_Palette_Fade_In ; $1381
+            DW      $1CED ; $1383
+            DW      Stream_Print_Explicit_Text ; $1385
+            DW      $32F8
+            DB      $06
+            DW      $0156
+            DW      $3E69
+            DB      $04
+            DW      Stream_Print_Explicit_Text ; $138F
+            DW      $3336
+            DB      $03
+            DW      $016E
+            DW      $3E51
+            DB      $04
+            DW      Stream_Print_Localized_At_Address ; $1399
+            DB      $08
+            DW      $0178
+            DW      $3E47
+            DB      $04
+            DW      Stream_Print_Explicit_Text ; $13A1
+            DW      $32FE
+            DB      $06
+            DW      $0A16
+            DW      $35A9
+            DB      $08
+            DW      Stream_Print_Explicit_Text ; $13AB
+            DW      $3339
+            DB      $03
+            DW      $0A2E
+            DW      $3591
+            DB      $08
+            DW      Stream_Print_Localized_At_Address ; $13B5
+            DB      $08
+            DW      $0A38
+            DW      $3587
+            DB      $08
+            DW      Stream_Print_Explicit_Text ; $13BD
+            DW      $3304
+            DB      $07
+            DW      $12D4
+            DW      $2CEB
+            DB      $0C
+            DW      Stream_Print_Explicit_Text ; $13C7
+            DW      $333C
+            DB      $03
+            DW      $12EE
+            DW      $2CD1
+            DB      $0C
+            DW      Stream_Print_Localized_At_Address ; $13D1
+            DB      $08
+            DW      $12F8
+            DW      $2CC7
+            DB      $0C
+            DW      Stream_Print_Explicit_Text ; $13D9
+            DW      $331B
+            DB      $07
+            DW      $1B94
+            DW      $242B
+            DB      $04
+            DW      Stream_Print_Explicit_Text ; $13E3
+            DW      $333F
+            DB      $04
+            DW      $1BAC
+            DW      $2413
+            DB      $04
+            DW      Stream_Print_Localized_At_Address ; $13ED
+            DB      $08
+            DW      $1BB8
+            DW      $2407
+            DB      $04
+            DW      Stream_Print_Explicit_Text ; $13F5
+            DW      $331B
+            DB      $07
+            DW      $2454
+            DW      $1B6B
+            DB      $08
+            DW      Stream_Print_Explicit_Text ; $13FF
+            DW      $333F
+            DB      $04
+            DW      $246C
+            DW      $1B53
+            DB      $08
+            DW      Stream_Print_Localized_At_Address ; $1409
+            DB      $08
+            DW      $2478
+            DW      $1B47
+            DB      $08
+            DW      Stream_Print_Explicit_Text ; $1411
+            DW      $330B
+            DB      $06
+            DW      $2D16
+            DW      $12A9
+            DB      $0C
+            DW      Stream_Print_Explicit_Text ; $141B
+            DW      $333F
+            DB      $04
+            DW      $2D2C
+            DW      $1293
+            DB      $0C
+            DW      Stream_Print_Localized_At_Address ; $1425
+            DB      $08
+            DW      $2D38
+            DW      $1287
+            DB      $0C
+            DW      Stream_Print_Explicit_Text ; $142D
+            DW      $32C5
+            DB      $0C
+            DW      $322C
+            DW      $0D93
+            DB      $0C
+            DW      Stream_Print_Explicit_Text ; $1437
+            DW      $3311
+            DB      $0D
+            DW      $3AC8
+            DW      $04F7
+            DB      $08
+            DW      Stream_Print_Explicit_Text ; $1441
+            DW      $3343
+            DB      $04
+            DW      $3AEC
+            DW      $04D3
+            DB      $08
+            DW      Stream_Print_Localized_At_Address ; $144B
+            DB      $08
+            DW      $3AF8
+            DW      $04C7
+            DB      $08
+            DW      Configure_Cabinet_Interrupt_State ; $1453
+            DW      Stream_Start_Timer_Group_1 ; $1455
+            DB      $0A
+            DW      Game_Stream_145E
+            DW      Stream_Jump ; $145A
+            DW      Game_Stream_1508
+Game_Stream_145E:
+            DW      Initialize_Interrupt_Vector_And_Palette ; $145E
+            DW      Sys_Init ; $1460
+            DW      Stream_Print_Localized_Row ; $1462
+            DB      $0B
+            DB      $40
+            DB      $59
+            DB      $0C
+            DW      Stream_Print_Localized_Row ; $1468
+            DB      $0C
+            DB      $50
+            DB      $49
+            DB      $0C
+            DW      Stream_Print_Text_At_Address ; $146E
+            DW      $32F0
+            DB      $01
+            DW      $1E27
+            DB      $0C
+            DW      Draw_Fixed_Maze_Boundaries ; $1476
+            DW      Start_Foreground_Palette_Fade_In ; $1478
+            DW      Stream_Start_Timer_Group_1 ; $147A
+            DB      $07
+            DW      Game_Stream_1483
+            DW      Stream_Jump ; $147F
+            DW      Game_Stream_1508
+Game_Stream_1483:
+            DW      Start_Foreground_Palette_Fade_Out ; $1483
+            DW      Repeat_Game_Service_Command ; $1485
+            DW      Sys_Init ; $1487
+            DW      Load_And_Expand_Selected_Maze ; $1489
+            DW      Stream_Print_Text_At_Address ; $148B
+            DW      $32EF
+            DB      $01
+            DW      $3227
+            DB      $0C
+            DW      Stream_Print_Localized_Row ; $1493
+            DB      $0D
+            DB      $B0
+            DB      $C9
+            DB      $0C
+            DW      Stream_Print_Localized_Row ; $1499
+            DB      $0E
+            DB      $C0
+            DB      $B9
+            DB      $0C
+            DW      Draw_Maze_With_Portal_Gates ; $149F
+            DW      Stream_Write_Byte ; $14A1
+            DB      $01
+            DW      $D047
+            DW      Start_Foreground_Palette_Fade_In ; $14A6
+Game_Stream_14A8:
+            DW      Stream_Start_Timer_Group_2 ; $14A8
+            DB      $03
+            DW      Repeat_Game_Service_Command ; $14AB
+            DW      Stream_Jump_If_Nonzero ; $14AD
+            DW      $D1C1
+            DW      Game_Stream_14A8
+            DW      Stream_Write_Word ; $14B3
+            DW      $0404
+            DW      P1_Lives
+            DW      Stream_Jump_If_Zero ; $14B9
+            DW      Starting_Lives_Dip
+            DW      Game_Stream_14C5
+            DW      Stream_Write_Word ; $14BF
+            DW      $0606
+            DW      P1_Lives
+Game_Stream_14C5:
+            DW      Draw_Player_Lives ; $14C5
+            DW      Initialize_Dungeon_Actors ; $14C7
+            DW      Initialize_Dungeon_Enemy_Records ; $14C9
+            DW      Stream_Write_Byte ; $14CB
+            DB      $01
+            DW      $D1DB
+            DW      Stream_Write_Byte ; $14D0
+            DB      $01
+            DW      $D1D7
+            DW      Stream_Write_Byte ; $14D5
+            DB      $01
+            DW      $D1C9
+            DW      Stream_Write_Byte ; $14DA
+            DB      $01
+            DW      $D046
+            DW      Stream_Start_Timer_Group_1 ; $14DF
+            DB      $0A
+            DW      Game_Stream_14E8
+            DW      Stream_Jump ; $14E4
+            DW      Game_Stream_1508
+Game_Stream_14E8:
+            DW      Start_Foreground_Palette_Fade_Out ; $14E8
+            DW      Repeat_Game_Service_Command ; $14EA
+            DW      Sys_Init ; $14EC
+            DW      Load_And_Expand_Selected_Maze ; $14EE
+            DW      Initialize_Dungeon_Actors ; $14F0
+            DW      Draw_Fixed_Maze_Boundaries ; $14F2
+            DW      Enter_Nested_Command_Stream ; $14F4
+            DW      Game_Stream_133D
+            DW      Stream_Print_Localized_Row ; $14F8
+            DB      $10
+            DB      $91
+            DB      $9A
+            DB      $0C
+            DW      Stream_Write_Byte ; $14FE
+            DB      $01
+            DW      $D046
+            DW      Stream_Start_Timer_Group_1 ; $1503
+            DB      $0A
+            DW      Game_Stream_1521
+Game_Stream_1508:
+            DW      Stream_Write_Byte ; $1508
+            DB      $04
+            DW      Sound_Request_1
+Game_Stream_150D:
+            DW      Enter_Nested_Command_Stream ; $150D
+            DW      Game_Stream_1523
+            DW      Stream_Start_Timer_Group_2 ; $1511
+            DB      $02
+            DW      Repeat_Game_Service_Command ; $1514
+            DW      Stream_Jump_If_Zero ; $1516
+            DW      Game_Mode
+            DW      Game_Stream_150D
+            DW      Stream_Write_Byte ; $151C
+            DB      $01
+            DW      $D053
+Game_Stream_1521:
+            DW      Leave_Nested_Command_Stream ; $1521
+; Shared nested command sequence
+Game_Stream_1523:
+            DW      Stream_Jump_If_System_Input_Mask ; $1523
+            DB      $40
+            DW      Game_Stream_1581
+            DW      Stream_Jump_If_Nonzero ; $1528
+            DW      Free_Play_Enabled
+            DW      Game_Stream_1535
+            DW      Stream_Jump_If_Immediate_GE_Byte ; $152E
+            DB      $01
+            DW      Credits
+            DW      Game_Stream_15DA
+Game_Stream_1535:
+            DW      Stream_Write_Byte ; $1535
+            DB      $02
+            DW      Game_Mode
+            DW      Stream_Write_Word ; $153A
+            DW      $1010
+            DW      $D319
+            DW      Stream_Write_Word ; $1540
+            DW      $0202
+            DW      P1_Lives
+            DW      Stream_Jump_If_Zero ; $1546
+            DW      Starting_Lives_Dip
+            DW      Game_Stream_1552
+            DW      Stream_Write_Word ; $154C
+            DW      $0303
+            DW      P1_Lives
+Game_Stream_1552:
+            DW      Stream_Jump_If_Nonzero ; $1552
+            DW      Free_Play_Enabled
+            DW      Game_Stream_155F
+            DW      Stream_Jump_If_Immediate_GE_Byte ; $1558
+            DB      $03
+            DW      Credits
+            DW      Game_Stream_157B
+Game_Stream_155F:
+            DW      Stream_Write_Word ; $155F
+            DW      $2020
+            DW      $D319
+            DW      Stream_Write_Word ; $1565
+            DW      $0505
+            DW      P1_Lives
+            DW      Stream_Jump_If_Zero ; $156B
+            DW      Starting_Lives_Dip
+            DW      Game_Stream_1577
+            DW      Stream_Write_Word ; $1571
+            DW      $0707
+            DW      P1_Lives
+Game_Stream_1577:
+            DW      Adjust_Credit_From_Settings ; $1577
+            DW      Adjust_Credit_From_Settings ; $1579
+Game_Stream_157B:
+            DW      Adjust_Credit_From_Settings ; $157B
+            DW      Adjust_Credit_From_Settings ; $157D
+            DW      Leave_Nested_Command_Stream ; $157F
+Game_Stream_1581:
+            DW      Stream_Jump_If_System_Input_Mask ; $1581
+            DB      $20
+            DW      Game_Stream_15DA
+            DW      Stream_Jump_If_Nonzero ; $1586
+            DW      Free_Play_Enabled
+            DW      Game_Stream_1593
+            DW      Stream_Jump_If_Immediate_GE_Byte ; $158C
+            DB      $00
+            DW      Credits
+            DW      Game_Stream_15DA
+Game_Stream_1593:
+            DW      Stream_Write_Byte ; $1593
+            DB      $01
+            DW      Game_Mode
+            DW      Stream_Write_Word ; $1598
+            DW      $0202
+            DW      P1_Lives
+            DW      Stream_Jump_If_Zero ; $159E
+            DW      Starting_Lives_Dip
+            DW      Game_Stream_15AA
+            DW      Stream_Write_Word ; $15A4
+            DW      $0303
+            DW      P1_Lives
+Game_Stream_15AA:
+            DW      Stream_Write_Word ; $15AA
+            DW      $1000
+            DW      $D319
+            DW      Stream_Jump_If_Nonzero ; $15B0
+            DW      Free_Play_Enabled
+            DW      Game_Stream_15BD
+            DW      Stream_Jump_If_Immediate_GE_Byte ; $15B6
+            DB      $01
+            DW      Credits
+            DW      Game_Stream_15D6
+Game_Stream_15BD:
+            DW      Stream_Write_Byte ; $15BD
+            DB      $20
+            DW      $D31A
+            DW      Stream_Write_Word ; $15C2
+            DW      $0505
+            DW      P1_Lives
+            DW      Stream_Jump_If_Zero ; $15C8
+            DW      Starting_Lives_Dip
+            DW      Game_Stream_15D4
+            DW      Stream_Write_Word ; $15CE
+            DW      $0707
+            DW      P1_Lives
+Game_Stream_15D4:
+            DW      Adjust_Credit_From_Settings ; $15D4
+Game_Stream_15D6:
+            DW      Adjust_Credit_From_Settings ; $15D6
+            DW      Leave_Nested_Command_Stream ; $15D8
+Game_Stream_15DA:
+            DW      Stream_Jump_If_Nonzero ; $15DA
+            DW      Credits
+            DW      Game_Stream_15FC
+            DW      Poll_Combined_Player_Inputs ; $15E0
+            DW      Stream_Jump_If_Zero ; $15E2
+            DW      $D1DE
+            DW      Game_Stream_15FC
+            DW      Stream_Jump_If_Nonzero ; $15E8
+            DW      $D1E4
+            DW      Game_Stream_15FC
+            DW      Stream_Write_Byte ; $15EE
+            DB      $01
+            DW      Sound_Service_Enabled
+            DW      Stream_Write_Byte ; $15F3
+            DB      $01
+            DW      $D1E4
+            DW      Stream_Request_Randomized_Speech ; $15F8
+            DB      $00
+            DB      $07
+Game_Stream_15FC:
+            DW      Leave_Nested_Command_Stream ; $15FC
+; Shared initialization sequence
+Game_Stream_15FE:
+            DW      Clear_Extended_Game_State ; $15FE
+            DW      Read_Free_Play_DIP ; $1600
+            DW      Sys_Init ; $1602
+            DW      Clear_Protected_Init_Counter ; $1604
+            DW      Stream_Write_Byte ; $1606
+            DB      $00
+            DW      Dungeon_Number
+            DW      Select_Next_Maze_Index ; $160B
+            DW      Leave_Nested_Command_Stream ; $160D
+Game_Stream_160F:
+            DW      Set_Alternate_Cabinet_Text_Offset ; $160F
+            DW      Stream_Print_Localized_Row ; $1611
+            DB      $13
+            DB      $91
+            DB      $9A
+            DB      $0C
+            DW      Stream_Write_Byte ; $1617
+            DB      $00
+            DW      $D1E2
+            DW      Leave_Nested_Command_Stream ; $161C
 ;
 ; End of command-stream data; native Z80 routines resume here.
 ;
@@ -2875,7 +3743,7 @@ Clear_Dungeon_Number:
             ld      e,$08
 L162E:      push    af
             call    Select_Enemy_Record_IX
-            call    L26EB
+            call    Choose_Random_Enemy_Spawn_Position
             pop     af
             dec     a
             jr      nz,L162E
@@ -2923,6 +3791,8 @@ Award_P2_Bonus_Life:
             ret     z
             inc     (hl)
             jp      Draw_P2_Extra_Life_Marker
+; Reset extended state when all first twelve maze-selection flags are set.
+Reset_Maze_Selection_When_Exhausted:
             ld      hl,Maze_Selection_Flags
             ld      a,$FF
             ld      b,$0C
@@ -2960,6 +3830,8 @@ Load_Worriors_Text_Buffer:
             ldir
             ret
 ;
+; Move $D352 into $D351 and clear the source.
+Transfer_Dungeon_State_Byte:
             ld      hl,LD352
             ld      a,(hl)
             ld      (hl),$00
@@ -3029,6 +3901,8 @@ Fetch_Sound_Request_From_Stream:
             ld      (Sound_Request_1),a
             ld      (Sound_Service_Enabled),a ; Same byte controls the runtime service gate
             ret
+; Set the text offset to two for the alternate cabinet orientation.
+Set_Alternate_Cabinet_Text_Offset:
             in      a, (COINPORT)
             bit     7,a                 ; Test COINPORT bit 7
             ret     nz
@@ -3094,6 +3968,8 @@ L1741:      dec     de
             inc     de
 L174D:      ld      a,$0C
             jp      Print_String_With_Cabinet_Orientation
+; Operands: base phrase ID, random mask. Request base OR (random AND mask).
+Stream_Request_Randomized_Speech:
             ld      b,(iy+$00)
             inc     iy
             call    Random_Byte
@@ -3101,6 +3977,8 @@ L174D:      ld      a,$0C
             inc     iy
             or      b
             jp      Speech_Request_Entry
+; Select orientation-dependent $D1C4 state and interrupt vector CC.
+Configure_Cabinet_Interrupt_State:
             in      a, (COINPORT)
             bit     7,a
             ld      a,$88
@@ -3198,8 +4076,8 @@ Draw_Maze_With_Portal_Gates:
 ; Draw the complete 11-by-6 expanded maze, its fixed side corridors, and the
 ; two closed lower boundary cells.  Input topology is the 66-byte buffer at
 ; Maze_Expanded_Cells.  This is the resident maze-display entry used by WoW.
-Draw_Maze_From_Expanded_Cells:
-L17C5:      call    Configure_Maze_Draw_Mode
+Draw_Maze_From_Expanded_Cells: ; L17C5 (legacy address)
+            call    Configure_Maze_Draw_Mode
             ld      hl,L0781
             call    Draw_Maze_Cell_Bottom_Only
             ld      hl,L07C9
@@ -3217,10 +4095,10 @@ L17C5:      call    Configure_Maze_Draw_Mode
             exx
             ld      hl,Maze_Expanded_Cells
             ld      c,$06
-Draw_Maze_Row_Loop:
-L17F7:      ld      b,$0B
-Draw_Maze_Cell_Loop:
-L17F9:      ld      a,(hl)
+Draw_Maze_Row_Loop: ; L17F7 (legacy address)
+            ld      b,$0B
+Draw_Maze_Cell_Loop: ; L17F9 (legacy address)
+            ld      a,(hl)
             inc     hl
             exx
             call    Draw_Maze_Cell_And_Advance
@@ -3235,10 +4113,10 @@ L17F9:      ld      a,(hl)
             exx
             call    Draw_Maze_Lower_Left_Cell
             ld      hl,L2D43
-Draw_Maze_Lower_Left_Cell:
-L1812:      xor     a
-Draw_Maze_Cell_And_Advance:
-L1813:      push    hl
+Draw_Maze_Lower_Left_Cell: ; L1812 (legacy address)
+            xor     a
+Draw_Maze_Cell_And_Advance: ; L1813 (legacy address)
+            push    hl
             call    Draw_Maze_Cell_At_HL
             pop     hl
             ld      de,L0006
@@ -3247,9 +4125,9 @@ L1813:      push    hl
 ;
 ; Select the normal blue maze color when no special actor is active, or the
 ; alternate red expansion color otherwise, then enable Magic EXPAND+OR.
-Configure_Maze_Draw_Mode:
-L181D:      di
-            ld      a,(LD1EB)
+Configure_Maze_Draw_Mode: ; L181D (legacy address)
+            di
+            ld      a,(Special_Encounter_Active)
             and     a
             ld      a,$0C
             jr      nz,L1828
@@ -3258,14 +4136,16 @@ L1828:      out     (XPAND),a
             ld      a,$18
             out     (MAGIC),a
             ret
+; Draw fixed vertical and horizontal boundary segments.
+Draw_Fixed_Maze_Boundaries:
             call    Configure_Maze_Draw_Mode
-            ld      hl,L30DD
+            ld      hl,Service_Actor_Entry_Movement
             ld      de,L18D0
             ld      c,$2F
             call    Pattern_Board_Draw_Vertical_Line
             ld      hl,L30F4
             call    Pattern_Board_Draw_Vertical_Line
-            ld      hl,L30DD
+            ld      hl,Service_Actor_Entry_Movement
             call    L184C
             ld      hl,$3F8D
 L184C:      ld      a,$FF
@@ -3274,19 +4154,19 @@ L1850:      ld      (hl),a
             inc     hl
             djnz    L1850
             ret
-Draw_Maze_Cell_Bottom_Only:
-L1855:      ld      a,$0D
+Draw_Maze_Cell_Bottom_Only: ; L1855 (legacy address)
+            ld      a,$0D
             jr      Draw_Maze_Cell_At_HL
-Draw_Maze_Cell_Horizontal_Only:
-L1859:      ld      a,$0C
+Draw_Maze_Cell_Horizontal_Only: ; L1859 (legacy address)
+            ld      a,$0C
             jr      Draw_Maze_Cell_At_HL
-Draw_Maze_Cell_Top_Only:
-L185D:      ld      a,$0E
+Draw_Maze_Cell_Top_Only: ; L185D (legacy address)
+            ld      a,$0E
 
 ; Draw one 24-by-24-pixel maze cell at Magic-RAM destination HL.  A is the
 ; four-bit opening mask: clear bits draw left, right, top, and bottom walls.
-Draw_Maze_Cell_At_HL:
-L185F:      bit     2,a
+Draw_Maze_Cell_At_HL: ; L185F (legacy address)
+            bit     2,a
             jr      nz,L186B
             ex      af,af'
             ld      de,L18D2
@@ -3308,16 +4188,16 @@ L187D:      bit     0,a
             ret     nz
             ld      de,Load_Palette_Colors_Loop
             add     hl,de
-Draw_Maze_Horizontal_Wall:
-L1889:      push    hl
+Draw_Maze_Horizontal_Wall: ; L1889 (legacy address)
+            push    hl
             call    Draw_Maze_Horizontal_Six_Bytes
             ld      de,L004B
             add     hl,de
             call    Draw_Maze_Horizontal_Six_Bytes
             pop     hl
             ret
-Draw_Maze_Horizontal_Six_Bytes:
-L1896:      ld      (hl),$FF
+Draw_Maze_Horizontal_Six_Bytes: ; L1896 (legacy address)
+            ld      (hl),$FF
             inc     hl
             ld      (hl),$FF
             inc     hl
@@ -3342,8 +4222,8 @@ L1896:      ld      (hl),$FF
 ;*****************************************************************************
 ;
 
-Pattern_Board_Draw_Vertical_Line:
-L18A8:      ld      a,$22               ; %00100010 = Set PBEXP (Expand Mode) and PBFLOP (Horizontal Flop)
+Pattern_Board_Draw_Vertical_Line: ; L18A8 (legacy address)
+            ld      a,$22               ; %00100010 = Set PBEXP (Expand Mode) and PBFLOP (Horizontal Flop)
             out     (PBSTAT),a          ; Output to Pattern Board Status port
             ld      a,e
             out     (PBLINADRL),a       ; Set Source Address LSB
@@ -3418,8 +4298,8 @@ L1903:      ld      hl,Radar_Line_Pattern_C
 ; Pattern Board rectangle blit used by the fixed radar/grid builder.
 ; Inputs: DE = source, HL = destination, B = width in bytes, C = height.
 ; The destination modulo is derived as $50-B for the 80-byte screen stride.
-Pattern_Board_Blit_Rectangle:
-L191B:      ld      a,$22
+Pattern_Board_Blit_Rectangle: ; L191B (legacy address)
+            ld      a,$22
             out     (PBSTAT),a
             ld      a,e
             out     (PBLINADRL),a
@@ -3440,7 +4320,8 @@ L191B:      ld      a,$22
 ;******************************************************************************************
 Vertical_Line_Source_Pattern:
             DB      $FF,$00        ; Solid source byte followed by blank padding
-L1939:      ld      hl,(LD31B)
+; Compare the two player scores and insert qualifying entries into persistent tables.
+Update_Persistent_Score_Tables:      ld      hl,(LD31B)
             push    hl
             ld      de,LD319
             push    de
@@ -3501,8 +4382,12 @@ L1986:      inc     hl
             or      (hl)
             ld      (hl),a
             ret
+; Select copyright glyphs for the shared record-position display routine.
+Draw_Copyright_At_Record_Positions:
             ld      de,Text_Copyright_Glyphs
             jr      L1997
+; Select coin-prompt glyphs for the shared record-position display routine.
+Draw_Coin_Prompt_At_Record_Positions:
             ld      de,Text_Coin_Prompt_Suffix
 L1997:      ld      a,(LD319)
             ld      b,$04
@@ -3538,6 +4423,8 @@ L19C9:      add     hl,bc
             pop     af
             ld      b,$01
             jp      Print_String_With_Cabinet_Orientation
+; Draw five score entries from each of the two persistent score tables.
+Draw_Stored_Score_Tables:
             ld      hl,L168D
             ld      de,LD304
             call    L19E3
@@ -3651,8 +4538,8 @@ Expand_Selected_Maze:
             ld      b,(hl)
             ld      hl,Maze_Expansion_Prebase
             ld      a,$06
-Expand_Selected_Maze_Row:
-L1A90:      ex      af,af'
+Expand_Selected_Maze_Row: ; L1A90 (legacy address)
+            ex      af,af'
             ld      de,L0006
             add     hl,de
             push    hl
@@ -3674,26 +4561,26 @@ L1A90:      ex      af,af'
             dec     a
             jr      nz,Expand_Selected_Maze_Row
             ret
-Expand_Maze_High_Nibble:
-L1AB4:      ld      a,(bc)
+Expand_Maze_High_Nibble: ; L1AB4 (legacy address)
+            ld      a,(bc)
             rrca
             rrca
             rrca
             rrca
             jr      Expand_Maze_Nibble_And_Mirror
-Expand_Maze_Low_Nibble:
-L1ABB:      ld      a,(bc)
+Expand_Maze_Low_Nibble: ; L1ABB (legacy address)
+            ld      a,(bc)
             inc     bc
-Expand_Maze_Nibble_And_Mirror:
-L1ABD:      and     $0F
+Expand_Maze_Nibble_And_Mirror: ; L1ABD (legacy address)
+            and     $0F
             ld      (hl),a
             and     $0C
             ld      a,(hl)
             inc     hl
             jp      pe,Store_Mirrored_Maze_Cell
             xor     $0C
-Store_Mirrored_Maze_Cell:
-L1AC9:      dec     de
+Store_Mirrored_Maze_Cell: ; L1AC9 (legacy address)
+            dec     de
             ld      (de),a
             ret
 
@@ -3727,88 +4614,113 @@ L1AE0:      add     a,l
 ; Maze_Index selects one of 24 pointers. Each maze record contains 18 packed
 ; bytes: six rows of six four-bit cell values.
 ;*****************************************************************************
+; @maze pointers address=$1AED
 Maze_Pointer_Table:
             DW      Maze_00_Data, Maze_01_Data, Maze_02_Data, Maze_03_Data, Maze_04_Data, Maze_05_Data
             DW      Maze_06_Data, Maze_07_Data, Maze_08_Data, Maze_09_Data, Maze_10_Data, Maze_11_Data
             DW      Maze_12_Data, Maze_13_Data, Maze_14_Data, Maze_15_Data, Maze_16_Data, Maze_17_Data
             DW      Maze_18_Data, Maze_19_Data, Maze_20_Data, Maze_21_Data, Maze_22_Data, Maze_23_Data
+; @maze id=0 address=$1B1D encoding=wow-packed rows=6 columns=11
 Maze_00_Data:
             DB      $AC,$EC,$CE,$BC,$5A,$EF,$BC,$EF,$FF
             DB      $B6,$9F
 Maze_00_Data_Byte_11:
             DB      $DD,$3B,$EF,$EC,$95,$95,$9C
+; @maze id=2 address=$1B2F encoding=wow-packed rows=6 columns=11
 Maze_02_Data:
             DB      $AC,$EE,$CE,$3A,$D7,$AD,$97,$AF,$FC
             DB      $AD,$73,$9E,$BC,$7B,$ED,$9C,$D5,$9C
+; @maze id=3 address=$1B41 encoding=wow-packed rows=6 columns=11
 Maze_03_Data:
             DB      $AC,$6A,$CE,$BC,$D7,$AD,$9E,$EF,$FE
             DB      $A5,$33,$33,$BC,$F7,$9F,$9C,$59,$CD
+; @maze id=4 address=$1B53 encoding=wow-packed rows=6 columns=11
 Maze_04_Data:
             DB      $AC,$6A,$CE,$3A,$DF,$CF,$97,$AF,$63
             DB      $AD,$73,$33,$BC,$F5,$BF,$9C,$DC,$51
+; @maze id=5 address=$1B65 encoding=wow-packed rows=6 columns=11
 Maze_05_Data:
             DB      $AC,$C6,$AE,$3A,$CD,$73,$97,$AE,$DF
             DB      $A7,$3B,$CD,$3B,$FF,$CE,$9D,$59,$CD
+; @maze id=6 address=$1B77 encoding=wow-packed rows=6 columns=11
 Maze_06_Data:
             DB      $AC,$6A,$CE,$BC,$DF,$63,$9E,$C7,$BF
             DB      $AD,$6B,$53,$BC,$7B,$ED,$9C,$D5,$9C
+; @maze id=7 address=$1B89 encoding=wow-packed rows=6 columns=11
 Maze_07_Data:
             DB      $A6,$AC,$EC,$3B,$5A,$FC,$9F,$E7,$BC
             DB      $A7,$33,$BE,$33,$BF,$53,$9D,$59,$CD
+; @maze id=8 address=$1B9B encoding=wow-packed rows=6 columns=11
 Maze_08_Data:
             DB      $AE,$EE,$EE,$33,$33,$33,$9F,$79,$73
             DB      $A7,$9E,$FF,$3B,$6B,$53,$95,$9D,$CD
+; @maze id=9 address=$1BAD encoding=wow-packed rows=6 columns=11
 Maze_09_Data:
             DB      $AC,$CE,$EC,$BC,$E5,$BC,$9E,$7A,$DE
             DB      $A5,$B7,$AF,$3A,$5B,$73,$9D,$C5,$9D
+; @maze id=10 address=$1BBF encoding=wow-packed rows=6 columns=11
 Maze_10_Data:
             DB      $AC,$6A,$CE,$BC,$FF,$EF,$9E,$53,$33
             DB      $A5,$A5,$BF,$BC,$5A,$73,$9C,$C5,$9D
+; @maze id=11 address=$1BD1 encoding=wow-packed rows=6 columns=11
 Maze_11_Data:
             DB      $AC,$6A,$EC,$BC,$73,$9E,$96,$BF,$ED
             DB      $AD,$53,$BC,$BC,$EF,$FC,$9C,$D5,$9C
+; @maze id=12 address=$1BE3 encoding=wow-packed rows=6 columns=11
 Maze_12_Data:
             DB      $A6,$AC,$EC,$3B,$FC,$FC,$97,$B6,$9E
             DB      $A7,$97,$AD,$3B,$EF,$DE,$9D,$59,$CD
+; @maze id=13 address=$1BF5 encoding=wow-packed rows=6 columns=11
 Maze_13_Data:
             DB      $AC,$6A,$CE,$3A,$FD,$CF,$B7,$BC,$63
             DB      $B5,$3A,$DF,$3A,$DF,$63,$9D,$C5,$9D
+; @maze id=14 address=$1C07 encoding=wow-packed rows=6 columns=11
 Maze_14_Data:
             DB      $A6,$AC,$EC,$3B,$7A,$DE,$95,$39,$63
             DB      $AE,$DC,$73,$3B
 Maze_14_Data_Byte_13:
             DB      $EE,$FD,$95,$95,$9C
+; @maze id=1 address=$1C19 encoding=wow-packed rows=6 columns=11
 Maze_01_Data:
             DB      $AE,$EE,$EE,$BF,$FF,$FF,$BF,$FF,$FF
             DB      $BF,$FF,$FF,$BF,$FF,$FF,$9D,$DD,$DD
+; @maze id=15 address=$1C2B encoding=wow-packed rows=6 columns=11
 Maze_15_Data:
             DB      $AC,$EE,$EE,$B6,$BD,$53,$B5
 Maze_15_Data_Byte_07:
             DB      $3A,$EF
             DB      $BE,$D5,$BF,$B7,$AE,$FF,$9D,$DD,$DD
+; @maze id=16 address=$1C3D encoding=wow-packed rows=6 columns=11
 Maze_16_Data:
             DB      $AE
 Maze_16_Data_Byte_01:
             DB      $EE,$CE,$BF,$F5,$AF,$BF,$5A,$FF
             DB      $B5,$AF,$53,$BE,$F5,$AF,$9D,$DC,$DD
+; @maze id=17 address=$1C4F encoding=wow-packed rows=6 columns=11
 Maze_17_Data:
             DB      $AE,$EE,$EE,$3B,$73,$BF,$33,$B7,$33
             DB      $B7,$3B,$73,$BF,$73,$BF,$9D,$DD,$DD
+; @maze id=18 address=$1C61 encoding=wow-packed rows=6 columns=11
 Maze_18_Data:
             DB      $AE,$EE,$EE,$39,$F5,$BF,$B6,$BE,$73
             DB      $BD,$79,$73,$3A,$F6,$BF,$9D,$DD,$DD
+; @maze id=19 address=$1C73 encoding=wow-packed rows=6 columns=11
 Maze_19_Data:
             DB      $AE,$EE,$CE,$39,$F5,$AF,$B6,$9E,$FF
             DB      $BF,$6B,$DF,$BF,$F5,$AF,$9D,$DC,$DD
+; @maze id=20 address=$1C85 encoding=wow-packed rows=6 columns=11
 Maze_20_Data:
             DB      $AE,$EE,$CE,$B5,$9F,$63,$B6,$A5,$9F
             DB      $39,$F6,$AF,$B6,$9D,$FF,$9D,$CC,$DD
+; @maze id=21 address=$1C97 encoding=wow-packed rows=6 columns=11
 Maze_21_Data:
             DB      $AC,$EE,$EE,$B6,$9F,$53,$BF,$63,$AF
             DB      $BF,$53,$9F,$B5,$AF,$63,$9C,$DD,$DD
+; @maze id=22 address=$1CA9 encoding=wow-packed rows=6 columns=11
 Maze_22_Data:
             DB      $AC,$EE,$CE,$B6,$9F,$ED,$BF,$69,$FE
             DB      $BF,$F6,$9F,$B7,$BF,$63,$9D,$DD,$DD
+; @maze id=23 address=$1CBB encoding=wow-packed rows=6 columns=11
 Maze_23_Data:
             DB      $AC,$EE,$EC,$BE,$D7,$BC,$3B,$ED,$FE
             DB      $3B,$DE,$FD,$BD,$E7,$BC,$9C,$DD,$DC
@@ -3919,6 +4831,8 @@ L1E1E:      call    Draw_Initial_Life_Display
             call    Select_Cabinet_Graphics_Variant
 L1E2A:      ld      b,$04
             call    Draw_Initial_Life_Display
+; Initialize the primary life display and its countdown.
+Initialize_Primary_Life_Display:
 L1E2F:      ld      a,$78
             ld      (LD04C),a
             ld      hl,Life_Display_Record_1A
@@ -3970,7 +4884,8 @@ Life_Display_Record_3A:
             DB      $E2,$9C,$38,$A6,$0A,$05,$00
 Life_Display_Record_3B:
             DB      $A2,$F6,$38,$EA,$0A,$FB,$FF,$00
-L1E9F:      ld      a,(LD1D7)
+; Reinitialize inactive player records that still have reserve lives.
+Service_Player_Respawns:      ld      a,(LD1D7)
             and     a
             ret     z
             ld      hl,P1_Actor_Record
@@ -3994,7 +4909,7 @@ L1EBE:      ld      (LD1EF),a
             ld      a,$10
             jr      z,L1ED3
             ld      a,$20
-L1ED3:      call    L1EF3
+L1ED3:      call    Initialize_Player_Entry_Record
 L1ED6:      ld      hl,P2_Actor_Record
             bit     7,(hl)
             ret     nz
@@ -4008,7 +4923,8 @@ L1ED6:      ld      hl,P2_Actor_Record
             ld      a,$02
             ld      (LD044),a
             ld      a,$20
-L1EF3:      ld      c,$00
+; Populate the common player record and initial display data.
+Initialize_Player_Entry_Record:      ld      c,$00
             push    hl
             inc     hl
             ld      (hl),c
@@ -4046,13 +4962,15 @@ L1F15:      ld      a,(de)
 L1F1F:      ld      a,b
             cp      $78
             jr      c,L1F50
+; Draw the right status block using the current special-actor color state.
+Draw_Right_Status_Block:
             ld      hl,Right_Status_Display_Address
 L1F27:      ld      de,L004B
 L1F2A:      ld      b,$04
             di
             ld      a,$20
             out     (MAGIC),a
-            ld      a,(LD1EB)
+            ld      a,(Special_Encounter_Active)
             and     a
             ld      c,$55
 L1F37:      jr      z,L1F3B
@@ -4075,6 +4993,8 @@ L1F3E:      ld      (hl),a
             add     hl,de
             djnz    L1F3B
             ret
+; Draw the left status block using the same shared routine.
+Draw_Left_Status_Block:
 L1F50:
             ld      hl,Left_Status_Display_Address
             jr      L1F27
@@ -4086,50 +5006,52 @@ L1F55:      ld      a,(Game_Mode)
             ld      a,$0A
             ret
             nop
+; Rewind IY by one handler word; repeat the service until a native path advances or redirects IY.
+Repeat_Game_Service_Command:
             dec     iy
             dec     iy
             ei
-            call    L2081
-            call    L2BFD
-            call    L203B
-            ld      hl,LD1C3
+            call    Dispatch_Expired_Timers
+            call    Process_Pending_Coin_Event
+            call    Apply_Player_Direction_Inputs
+            ld      hl,Actor_Service_Request_Bits
             bit     0,(hl)
             jr      z,L1F94
             res     0,(hl)
             push    hl
             ld      ix,P1_Actor_Record
             call    L21B8
-            call    L2259
-            call    L2132
-            call    L2633
-            call    L2D9A
-            ld      a,(LD1DF)
+            call    Read_Player_2_Or_Automatic_Input
+            call    Check_Player_Against_Enemy_Actors
+            call    Advance_Actor_Animation
+            call    Service_Actor_Movement
+            ld      a,(Dungeon_End_Pending)
             and     a
-L1F90:      call    z,L231F
+L1F90:      call    z,Check_Player_2_Fire_Edge
             pop     hl
 L1F94:      bit     1,(hl)
             jr      z,L1FBC
             res     1,(hl)
             push    hl
             ld      ix,P2_Actor_Record
-            call    L2274
+            call    Read_Player_1_Or_Automatic_Input
             ld      a,$01
             ld      (LD1DA),a
-            call    L2132
-            call    L2633
-            call    L2D9A
+            call    Check_Player_Against_Enemy_Actors
+            call    Advance_Actor_Animation
+            call    Service_Actor_Movement
             xor     a
             ld      (LD1DA),a
-            ld      a,(LD1DF)
+            ld      a,(Dungeon_End_Pending)
             and     a
-            call    z,L2327
+            call    z,Check_Player_1_Fire_Edge
             pop     hl
 L1FBC:      push    hl
-            call    L0BF7
-L1FC0:      ld      hl,LD1E0
+            call    Check_All_Enemy_Projectile_Hits
+L1FC0:      ld      hl,Periodic_Game_Work_Countdown
             dec     (hl)
             pop     hl
-            jr      z,L2014
+            jr      z,Service_Periodic_Game_Work
             ld      a,(hl)
             and     $03
             ret     nz
@@ -4142,9 +5064,9 @@ L1FD4:      push    af
             ld      hl,P1_Actor_Record
             ld      de,P2_Actor_Record
             call    Select_Enemy_Record_IX
-            call    L256E
-            call    L2633
-            call    L2D9A
+            call    Update_Enemy_Direction_State
+            call    Advance_Actor_Animation
+            call    Service_Actor_Movement
             pop     af
             dec     a
             dec     a
@@ -4159,9 +5081,9 @@ L1FF7:      push    af
             ld      hl,P2_Actor_Record
             ld      de,P1_Actor_Record
             call    Select_Enemy_Record_IX
-L2001:      call    L256E
-L2004:      call    L2633
-            call    L2D9A
+L2001:      call    Update_Enemy_Direction_State
+L2004:      call    Advance_Actor_Animation
+            call    Service_Actor_Movement
             pop     af
             dec     a
 L200C:      dec     a
@@ -4170,29 +5092,31 @@ L200C:      dec     a
 L2010:      ld      a,(hl)
             and     $03
             ret     nz
-L2014:      ld      a,$04
-            ld      (LD1E0),a
+; Reload the four-service countdown and run periodic actor, sound, progression and status work.
+Service_Periodic_Game_Work:      ld      a,$04
+            ld      (Periodic_Game_Work_Countdown),a
             call    Random_Byte
-            call    L2B8B
-            call    L2A38
-            call    L22FD
-            call    L2740
-            call    L1E9F
+            call    Update_Enemy_Movement_Request_Flags
+            call    Service_Enemy_Visibility
+            call    Service_Enemy_Firing
+            call    Refresh_Enemy_Radar
+            call    Service_Player_Respawns
             call    Sound_Request_Dispatch_Entry
-            call    L2D6B
-            call    L2C15
+            call    Check_All_Player_Lives_Exhausted
+            call    Service_Dungeon_Completion
             call    L1A0B
-            jp      L22A8
+            jp      Service_Status_Display_Updates
             nop
-L203B:      ld      a,(LD1DB)
+; Apply both input bytes to their associated actor records when gameplay processing is enabled.
+Apply_Player_Direction_Inputs:      ld      a,(Gameplay_Processing_Enabled)
             and     a
             ret     z
             ld      ix,P1_Actor_Record
             ld      a,(P2_Input_State)
-            call    L2051
+            call    Apply_Actor_Direction_Input
             ld      ix,P2_Actor_Record
             ld      a,(P1_Input_State)
-L2051:      and     $0F
+Apply_Actor_Direction_Input:      and     $0F
             ld      c,a
             ld      b,(ix+$00)
             bit     7,b
@@ -4220,10 +5144,11 @@ Post_Player_Input_State_Sound:
             set     6,(hl)              ; R2.B6 - PLAYER INPUT STATE
             ret
 L2080:      nop
-L2081:      ld      hl,LD040
+; Consume the pending one-second expiration mask, then the frame-timer mask.
+Dispatch_Expired_Timers:      ld      hl,Second_Timer_Event_Bits
             ld      a,(hl)
             and     a
-            jr      z,L20AE
+            jr      z,Dispatch_Frame_Timer_Events
             ld      (hl),$00
             rra
             push    af
@@ -4231,25 +5156,26 @@ L2081:      ld      hl,LD040
             pop     af
             rra
             push    af
-            call    c,L27C0
+            call    c,Refresh_Automatic_Player_Inputs
             pop     af
             rra
             push    af
-            call    c,L284D
+            call    c,Service_Enemy_Speed_Increase
             pop     af
             rra
             push    af
-            call    c,L27F3
+            call    c,Service_Player_2_Input_Timer
             pop     af
             rra
             push    af
-            call    c,L27DF
+            call    c,Service_Player_1_Input_Timer
             pop     af
             rra
             push    af
-            call    c,L20E8
+            call    c,Resume_Stream_From_Timer_1
             pop     af
-L20AE:      ld      hl,LD041
+; Consume frame timer events. Bits 4-6 select the shared return entry.
+Dispatch_Frame_Timer_Events:      ld      hl,Frame_Timer_Event_Bits
             ld      a,(hl)
             and     a
             jr      z,L20E7
@@ -4260,7 +5186,7 @@ L20AE:      ld      hl,LD041
             pop     af
             rra
             push    af
-            call    c,L28CD
+            call    c,Service_Wizard_Appearance
             pop     af
             rra
             push    af
@@ -4284,17 +5210,19 @@ L20AE:      ld      hl,LD041
             pop     af
             rra
             push    af
-            call    c,L20F6
+            call    c,Advance_Stream_From_Timer_2
             pop     af
 L20E7:      ret
-L20E8:      ld      a,(LD053)
+; If enabled, load IY from the saved timer-1 continuation and inhibit timer-2 resume.
+Resume_Stream_From_Timer_1:      ld      a,(Timer_1_Resume_Inhibited)
             and     a
             ret     nz
             inc     a
-            ld      (LD050),a
-            ld      iy,(LD051)
+            ld      (Timer_2_Resume_Inhibited),a
+            ld      iy,(Timer_1_Stream_Resume_Address)
             ret
-L20F6:      ld      a,(LD050)
+; If enabled, advance IY past Repeat_Game_Service_Command.
+Advance_Stream_From_Timer_2:      ld      a,(Timer_2_Resume_Inhibited)
             and     a
             ret     nz
             inc     iy
@@ -4324,19 +5252,21 @@ L2123:      ld      a,(ix+$00)
             cp      $80
             jr      nz,L2120
             ld      (hl),$14
-            jp      L2342
+            jp      Launch_Actor_Projectile
             nop
-L2132:      push    iy
+; Preserve interpreter IY while checking all six enemy records against IX.
+Check_Player_Against_Enemy_Actors:      push    iy
             ld      a,$06
 L2136:      push    af
             call    Select_Enemy_Record_IY
-            call    L2144
+            call    Check_Player_Enemy_Proximity
             pop     af
             dec     a
             jr      nz,L2136
             pop     iy
             ret
-L2144:      ld      a,(ix+$00)
+; Filter actor state, compare coordinate deltas within 14 units, then mark death or correct position.
+Check_Player_Enemy_Proximity:      ld      a,(ix+$00)
             and     $98
             cp      $80
             ret     nz
@@ -4370,7 +5300,7 @@ L2174:      ld      a,h
             inc     h
             cpl
 L2181:      cp      $0E
-            jp      c,L0D4C
+            jp      c,Mark_Actor_For_Death
             ld      a,b
             cpl
             ld      b,a
@@ -4384,12 +5314,12 @@ L2189:      ld      a,h
             jr      z,L2198
             ex      de,hl
 L2198:      ld      a,(ix+$04)
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
             add     a,d
             jr      c,L21A4
             ld      (ix+$04),a
 L21A4:      ld      a,(ix+$06)
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
             add     a,h
             cp      $79
             jr      nc,L21B2
@@ -4481,7 +5411,8 @@ L2244:      call    Select_Enemy_Record_IY
             pop     iy
             ret
             nop
-L2259:
+; Use automatic input unless two-player mode selects physical port P2.
+Read_Player_2_Or_Automatic_Input:
             ld      a,(P2_Auto_Input_State)
             ld      d,a
             ld      a,(Game_Mode)
@@ -4489,12 +5420,13 @@ L2259:
             jr      nz,L226F
             in      a, (P2PORT)
             ld      hl,LD04A
-            call    L228E
-            call    c,L289D
+            call    Decode_Player_Control_And_Fire
+            call    c,Align_Actor_Speed_And_Position
 L226F:      ld      a,d
             ld      (P2_Input_State),a
             ret
-L2274:
+; Use automatic input in attract mode, otherwise sample physical port P1.
+Read_Player_1_Or_Automatic_Input:
             ld      a,(P1_Auto_Input_State)
             ld      d,a
             ld      a,(Game_Mode)
@@ -4502,12 +5434,13 @@ L2274:
             jr      z,L2289
             in      a, (P1PORT)
             ld      hl,LD04B
-            call    L228E
-            call    c,L289D
+            call    Decode_Player_Control_And_Fire
+            call    c,Align_Actor_Speed_And_Position
 L2289:      ld      a,d
             ld      (P1_Input_State),a
             ret
-L228E:      cpl
+; Invert active-low inputs, mask six control bits and service the fire delay.
+Decode_Player_Control_And_Fire:      cpl
             and     $3F
             ld      d,a
             bit     3,(ix+$00)
@@ -4524,7 +5457,8 @@ L22A3:      ld      (hl),$02
 L22A5:      scf
             ret
             nop
-L22A8:
+; Consume the two status display request bits and redraw the selected glyph areas.
+Service_Status_Display_Updates:
             ld      hl,Status_Display_Update_Flags
             bit     1,(hl)
             res     1,(hl)
@@ -4570,7 +5504,8 @@ L22F4:      ld      bc,L01FF
             jp      printstr
 Status_Glyph_Data:
             DB      $5C,$61,$00    ; Two custom display glyphs and terminator
-L22FD:      ld      a,(LD1C6)
+; Check six enemies against both player records, preserving interpreter IY.
+Service_Enemy_Firing:      ld      a,(LD1C6)
 L2300:      and     a
             ret     nz
             ld      a,$06
@@ -4578,20 +5513,23 @@ L2300:      and     a
 L2306:      push    af
             call    Select_Enemy_Record_IX
             ld      iy,P1_Actor_Record
-            call    L2498
+            call    Check_Enemy_Firing_Opportunity
             ld      iy,P2_Actor_Record
-            call    L2498
+            call    Check_Enemy_Firing_Opportunity
 L2318:      pop     af
             dec     a
             jr      nz,L2306
             pop     iy
             ret
-L231F:      ld      a,(P2_Input_State)
-            ld      hl,LD1E6
-            jr      L232D
-L2327:      ld      a,(P1_Input_State)
-            ld      hl,LD1E7
-L232D:      bit     5,(hl)
+; Use P2 input and its previous-input byte.
+Check_Player_2_Fire_Edge:      ld      a,(P2_Input_State)
+            ld      hl,Previous_P2_Fire_Input
+            jr      Check_Fire_Input_Transition
+; Use P1 input and its previous-input byte.
+Check_Player_1_Fire_Edge:      ld      a,(P1_Input_State)
+            ld      hl,Previous_P1_Fire_Input
+; Latch input and require a rising bit-5 edge, eligible actor and inactive projectile.
+Check_Fire_Input_Transition:      bit     5,(hl)
             ld      (hl),a
             ret     nz
             bit     5,a
@@ -4603,7 +5541,8 @@ L232D:      bit     5,(hl)
             ret     nz
             bit     7,(ix+$13)
             ret     nz
-L2342:      ld      e,(ix+$04)
+; Select firing direction, check the open corridor and calculate initial projectile coordinates.
+Launch_Actor_Projectile:      ld      e,(ix+$04)
             ld      d,(ix+$06)
             ld      bc,$0000
             ld      a,(ix+$07)
@@ -4612,22 +5551,22 @@ L2342:      ld      e,(ix+$04)
             jp      z,L239B
             jr      nc,L236D
             call    L254C
-L2359:      call    L2463
+L2359:      call    Count_Open_Cells_Positive_X
 L235C:      ret     m
             cp      b
             ret     c
-            call    L2422
+            call    Select_Positive_Projectile_Step
             ld      a,(ix+$04)
             add     a,$16
             jr      nc,L2382
             ld      a,$FF
             jr      L2382
 L236D:      call    L2547
-L2370:      call    L246D
+L2370:      call    Count_Open_Cells_Negative_X
             ret     m
             cp      b
             ret     c
-            call    L240E
+            call    Select_Negative_Projectile_Step
             ld      a,(ix+$04)
             bit     2,c
             jr      z,L2382
@@ -4646,21 +5585,21 @@ L2396:      ld      h,a
             jr      L23D2
 L239B:      jr      nc,L23B1
             call    L2542
-L23A0:      call    L2477
+L23A0:      call    Count_Open_Cells_Positive_Y
             ret     m
             cp      b
             ret     c
-            call    L2422
+            call    Select_Positive_Projectile_Step
             ld      a,(ix+$06)
             ld      l,c
             add     a,$16
             jr      L23C7
 L23B1:      call    L253D
-L23B4:      call    L2481
+L23B4:      call    Count_Open_Cells_Negative_Y
             ret     m
             cp      b
             ret     c
-            call    L240E
+            call    Select_Negative_Projectile_Step
             ld      a,(ix+$06)
             ld      l,c
             bit     2,c
@@ -4700,7 +5639,7 @@ Post_Player_Fire_Sound:
             ret
 Post_NonPlayer_Fire_Sound:
 L23F3:      inc     hl                  ; -> Sound_Request_3
-            ld      a,(LD1EB)
+            ld      a,(Special_Encounter_Active)
             and     a
             ld      a,$08
             jr      z,L240A
@@ -4718,7 +5657,8 @@ L240A:      rrca                        ; $08 -> $04, R3.B2
             or      (hl)                ; R3.B2 - MONSTER FIRE
             ld      (hl),a
             ret
-L240E:      ld      c,$F8
+; Select negative step ($F8 or $FC) according to actor/special state.
+Select_Negative_Projectile_Step:      ld      c,$F8
             ld      a,(LD1C6)
             and     a
             jr      nz,L2418
@@ -4727,7 +5667,8 @@ L2418:      bit     2,(ix+$07)
             jr      nz,L2434
             ld      c,$F8
             jr      L2434
-L2422:      ld      c,$08
+; Select positive step ($08 or $04) according to actor/special state.
+Select_Positive_Projectile_Step:      ld      c,$08
             ld      a,(LD1C6)
             and     a
             jr      nz,L242C
@@ -4745,7 +5686,8 @@ L2448:      cp      (hl)
             inc     hl
             jr      c,L2448
             ret
-L244D:      exx
+; Return the largest threshold <= A from $F0,$D8,...,$00.
+Quantize_Coordinate_To_24_Pixel_Grid:      exx
             ld      hl,Coordinate_Thresholds-1
 L2451:      inc     hl
             cp      (hl)
@@ -4755,33 +5697,39 @@ L2451:      inc     hl
 L2457:      ret
 Coordinate_Thresholds:
             DB      $F0,$D8,$C0,$A8,$90,$78,$60,$48,$30,$18,$00
-L2463:      call    Maze_Cell_Address_From_XY
+; Walk cell links with stride +1 and opening mask $08.
+Count_Open_Cells_Positive_X:      call    Maze_Cell_Address_From_XY
             ld      de,$0001
             ld      a,$08
-            jr      L2489
-L246D:      call    Maze_Cell_Address_From_XY
+            jr      Count_Open_Corridor_Cells
+; Walk cell links with stride -1 and opening mask $04.
+Count_Open_Cells_Negative_X:      call    Maze_Cell_Address_From_XY
             ld      de,LFFFF
             ld      a,$04
-            jr      L2489
-L2477:      call    Maze_Cell_Address_From_XY
+            jr      Count_Open_Corridor_Cells
+; Walk cell links with stride +11 and opening mask $02.
+Count_Open_Cells_Positive_Y:      call    Maze_Cell_Address_From_XY
 L247A:      ld      de,L000B
             ld      a,$02
-            jr      L2489
-L2481:      call    Maze_Cell_Address_From_XY
+            jr      Count_Open_Corridor_Cells
+; Walk cell links with stride -11 and opening mask $01.
+Count_Open_Cells_Negative_Y:      call    Maze_Cell_Address_From_XY
             ld      de,LFFF5
             ld      a,$01
-L2489:      and     (hl)
+; Count successive open links in C; set D to $80 or $A0 depending on count.
+Count_Open_Corridor_Cells:      and     (hl)
             jr      z,L2490
             add     hl,de
             inc     c
-            jr      L2489
+            jr      Count_Open_Corridor_Cells
 L2490:      ld      a,c
             and     a
             ld      d,$80
             ret     nz
             ld      d,$A0
             ret
-L2498:      ld      a,(ix+$00)
+; Filter enemy/player state and delay before testing alignment and firing corridor.
+Check_Enemy_Firing_Opportunity:      ld      a,(ix+$00)
             and     $8A
             cp      $80
             ret     nz
@@ -4820,7 +5768,7 @@ L24B8:      ld      a,(ix+$1c)
             call    L254C
             ld      c,e
             ld      b,l
-            call    L2529
+            call    Count_Grid_Intervals
             jp      L2359
 L24E8:      ld      a,d
             sub     h
@@ -4833,7 +5781,7 @@ L24E8:      ld      a,d
             ld      c,l
             call    L2547
             ld      b,e
-            call    L2529
+            call    Count_Grid_Intervals
             jp      L2370
 L24FD:      jr      nc,L2514
             ld      a,l
@@ -4847,7 +5795,7 @@ L24FD:      jr      nc,L2514
             call    L2542
             ld      c,d
             ld      b,h
-            call    L2529
+            call    Count_Grid_Intervals
             jp      L23A0
 L2514:      ld      a,e
             sub     l
@@ -4860,13 +5808,14 @@ L2518:      cp      $1C
             call    L253D
             ld      c,h
             ld      b,d
-            call    L2529
+            call    Count_Grid_Intervals
             jp      L23B4
-L2529:      ld      a,c
-            call    L244D
+; Quantize B and C to 24-unit thresholds and count their grid separation.
+Count_Grid_Intervals:      ld      a,c
+            call    Quantize_Coordinate_To_24_Pixel_Grid
             ld      c,a
             ld      a,b
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
             sub     c
             ld      b,$FF
 L2535:      inc     b
@@ -4903,8 +5852,9 @@ L2561:      ld      a,(LD1EA)
             ld      a,$04
             jr      z,L256B
             ld      a,$08
-L256B:      jp      L2609
-L256E:      ld      a,(ix+$00)
+L256B:      jp      Store_Enemy_Direction_Request
+; Service enemy direction selection and its delay/state fields; HL/DE refer to player records.
+Update_Enemy_Direction_State:      ld      a,(ix+$00)
             ld      b,a
             and     $88
             cp      $80
@@ -4933,7 +5883,7 @@ L2598:      ld      a,(ix+$01)
 L25A4:      ld      a,(LD1C6)
             and     a
             jr      nz,L25B2
-            ld      a,(LD1EB)
+            ld      a,(Special_Encounter_Active)
             and     a
             jr      nz,L2556
             jr      L25B9
@@ -4944,7 +5894,7 @@ L25B2:      ld      a,(LD1EA)
 L25B9:      ld      a,(hl)
             and     $98
             cp      $80
-            jr      z,L25ED
+            jr      z,Choose_Direction_Toward_Player
             ex      de,hl
             ld      a,(hl)
             ex      de,hl
@@ -4965,12 +5915,13 @@ L25DD:      bit     2,a
             ld      a,$04
             jr      z,L25E5
             ld      a,$08
-L25E5:      jr      L2609
+L25E5:      jr      Store_Enemy_Direction_Request
 L25E7:      ex      de,hl
-            call    L25ED
+            call    Choose_Direction_Toward_Player
             ex      de,hl
             ret
-L25ED:      push    hl
+; Compare target HL coordinates with IX; select one horizontal and one vertical direction bit.
+Choose_Direction_Toward_Player:      push    hl
             ld      bc,$0004
             add     hl,bc
             ld      a,(hl)
@@ -4986,13 +5937,15 @@ L25FC:      inc     hl
             jr      nc,L2608
             ld      a,$01
 L2608:      pop     hl
-L2609:      or      b
+; Merge requested direction bits into the low nibble of actor control state.
+Store_Enemy_Direction_Request:      or      b
             ld      b,a
             ld      a,(ix+$01)
             and     $F0
             or      b
             ld      (ix+$01),a
-L2614:      ld      a,(ix+$02)
+; Use actor speed/state to select a random delay mask ($FF/$7F/$3F/$1F).
+Set_Random_Enemy_Direction_Delay:      ld      a,(ix+$02)
             ld      b,$FF
             cp      $10
             jr      c,L262B
@@ -5008,7 +5961,8 @@ L262B:      ld      a,r
             ld      (ix+$23),a
             ret
             nop
-L2633:      bit     3,(ix+$00)
+; Service active animation counters and frame pointers for the IX actor.
+Advance_Actor_Animation:      bit     3,(ix+$00)
             ret     z
             bit     7,(ix+$08)
             ret     nz
@@ -5037,7 +5991,7 @@ L2667:      and     $3F
             ld      c,(hl)
             inc     hl
             ld      b,(hl)
-            call    L30C7
+            call    Select_Actor_Display_Buffer
             ld      a,(ix+$01)
             or      $23
             ld      (hl),a
@@ -5100,7 +6054,8 @@ L26CE:      sub     $07
             ld      (hl),a
             call    Speech_Request_Entry
 L26E8:      ld      d,(ix+$02)
-L26EB:      call    Random_Byte
+; Generate 24-unit grid coordinates and reject positions close to either player.
+Choose_Random_Enemy_Spawn_Position:      call    Random_Byte
             and     $07
             inc     a
             ld      b,a
@@ -5112,12 +6067,12 @@ L26F3:      add     a,$18
             sub     c
             add     a,$18
             cp      $30
-            jr      c,L26EB
+            jr      c,Choose_Random_Enemy_Spawn_Position
             ld      a,(LD078)
             sub     c
             add     a,$18
             cp      $30
-            jr      c,L26EB
+            jr      c,Choose_Random_Enemy_Spawn_Position
 L270C:      call    Random_Byte
             and     $03
             inc     a
@@ -5143,26 +6098,28 @@ L272D:      ld      a,c
             xor     a
 L2735:      ld      (LD1EA),a
             ld      (ix+$24),$1E
-            jp      L2A0B
+            jp      Initialize_Enemy_Actor_Record
             nop
-L2740:      ld      a,(LD1C9)
+; Iterate six enemy markers unless radar update is inhibited.
+Refresh_Enemy_Radar:      ld      a,(LD1C9)
             and     a
             ret     nz
             ld      a,$06
 L2747:      push    af
             call    Select_Enemy_Record_IX
-            call    L2754
+            call    Refresh_Enemy_Radar_Marker
             pop     af
             dec     a
             jr      nz,L2747
             ei
             ret
-L2754:      bit     7,(ix+$20)
+; Erase previous marker and calculate active actor's new radar location and color.
+Refresh_Enemy_Radar_Marker:      bit     7,(ix+$20)
             res     7,(ix+$20)
             ld      l,(ix+$21)
             ld      h,(ix+$22)
             ld      c,$00
-            call    nz,L27B5
+            call    nz,Draw_Radar_Marker
             ld      a,(ix+$00)
             and     $88
             cp      $80
@@ -5198,19 +6155,21 @@ L2797:      add     a,$02
             ld      a,(ix+$08)
             and     $0C
             ld      c,$FF
-            jp      pe,L27B5
+            jp      pe,Draw_Radar_Marker
             ld      c,$AA
             bit     3,a
-            jr      nz,L27B5
+            jr      nz,Draw_Radar_Marker
             ld      c,$55
-L27B5:      ld      de,L0050
+; Write four scanlines of the radar marker using the 80-byte stride.
+Draw_Radar_Marker:      ld      de,L0050
             ld      b,$04
 L27BA:      ld      (hl),c
             add     hl,de
             djnz    L27BA
             ret
             nop
-L27C0:      ld      a,$02
+; Rearm the automatic input timer and generate both input states from R.
+Refresh_Automatic_Player_Inputs:      ld      a,$02
             ld      (LD046),a
             call    L27D0
             ld      l,h
@@ -5226,7 +6185,8 @@ L27DA:      bit     3,a
             ret     z
             inc     h
             ret
-L27DF:      ld      hl,LD043
+; Select player 1 actor and corresponding input/timer state for shared processing.
+Service_Player_1_Input_Timer:      ld      hl,LD043
             ld      de,L2F90
             exx
             ld      hl,P1_Actor_Record
@@ -5234,7 +6194,8 @@ L27DF:      ld      hl,LD043
             ld      bc,P2_Input_State
             ld      a,$04
             jr      L2805
-L27F3:      ld      hl,LD044
+; Select player 2 actor and corresponding input/timer state for shared processing.
+Service_Player_2_Input_Timer:      ld      hl,LD044
             ld      de,L2FBE
             exx
             ld      hl,P2_Actor_Record
@@ -5242,7 +6203,7 @@ L27F3:      ld      hl,LD044
             ld      bc,P1_Input_State
 L2803:      ld      a,$08
 L2805:      ex      af,af'
-            ld      a,(LD1DB)
+            ld      a,(Gameplay_Processing_Enabled)
             and     a
             ret     z
             bit     7,(hl)
@@ -5283,7 +6244,8 @@ L283D:      ld      hl,LD18E
             ld      hl,Status_Display_Update_Flags
             set     1,(hl)
             ret
-L284D:      ld      a,$07
+; Rearm the seven-second timer; advance the escalation counter and select a dungeon-dependent speed ceiling.
+Service_Enemy_Speed_Increase:      ld      a,$07
             ld      (LD045),a           ;
             ld      a,(Dungeon_Number)
             dec     a
@@ -5295,10 +6257,10 @@ L285C:      cp      $05
             jr      nc,L286A
             ld      c,a
             ld      b,$00
-            ld      hl,L2882
+            ld      hl,Enemy_Speed_Escalation_Thresholds
             add     hl,bc
             ld      e,(hl)
-L286A:      ld      hl,LD1E9
+L286A:      ld      hl,Enemy_Speed_Escalation_Count
             inc     (hl)
             ld      a,(hl)
             cp      e
@@ -5307,16 +6269,16 @@ L286A:      ld      hl,LD1E9
 L2874:      ld      a,$06
 L2876:      push    af
             call    Select_Enemy_Record_IX
-            call    L2887
+            call    Increase_Enemy_Speed
             pop     af
             dec     a
             jr      nz,L2876
             ret
-L2882:      dec     b
-            ld      b,$04
-            inc     bc
-            ld      (bc),a
-L2887:      ld      a,(ix+$00)
+; Dungeon 1-5 escalation thresholds, indexed by Dungeon_Number - 1.
+Enemy_Speed_Escalation_Thresholds:
+            DB      $05,$06,$04,$03,$02
+; Double eligible active enemy speed below the selected ceiling.
+Increase_Enemy_Speed:      ld      a,(ix+$00)
             and     $88
             cp      $80
             ret     nz
@@ -5327,7 +6289,8 @@ L288F:      ld      a,(ix+$02)
             res     6,(ix+$00)
             cp      $10
             jr      c,L289F
-L289D:      and     $F0
+; Mask speed to its upper nibble and align coordinates for faster movement.
+Align_Actor_Speed_And_Position:      and     $F0
 L289F:      ld      (ix+$02),a
             cp      $20
             ret     c
@@ -5341,17 +6304,20 @@ L28AB:      ld      a,(ix+$04)
             and     b
             ld      (ix+$06),a
             ret
-L28BA:      ld      a,$2D
+; Set appearance gate and timer to $2D.
+Reset_Wizard_Appearance_Timer:      ld      a,$2D
             ld      (hl),a
             ld      (LD04E),a
-L28C0:      ld      ix,Enemy_1_Actor_Record
+; Clear the first enemy slot's active state and set secondary bit 7.
+Deactivate_Special_Actor:      ld      ix,Enemy_1_Actor_Record
             ld      (ix+$00),$00
             set     7,(ix+$08)
             ret
-L28CD:      ld      hl,LD1C7
+; Consume the appearance gate and choose a position relative to an eligible player.
+Service_Wizard_Appearance:      ld      hl,Wizard_Appearance_Gate
             ld      a,(hl)
             and     a
-            jr      z,L28BA
+            jr      z,Reset_Wizard_Appearance_Timer
             ld      (hl),$00
             ld      a,(LD1C8)
             and     a
@@ -5396,19 +6362,19 @@ L2918:      ld      a,l
             push    hl
             pop     ix
             ld      hl,LD1F3
-            call    L29AB
+            call    Convert_Grid_Index_To_Coordinate
             ld      c,a
             inc     hl
-            call    L29AB
+            call    Convert_Grid_Index_To_Coordinate
             ld      h,a
             ld      l,c
             ld      a,(ix+$04)
             add     a,$0C
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
             ld      c,a
             ld      a,(ix+$06)
             add     a,$0C
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
             ld      b,a
             ld      de,LD1F3
 L2945:      call    Random_Byte
@@ -5458,18 +6424,21 @@ L2991:      ex      de,hl
             dec     (hl)
 L2998:      ld      de,L200C
             ld      ix,Enemy_1_Actor_Record
-            jp      L2A0B
+            jp      Initialize_Enemy_Actor_Record
 L29A2:      call    Random_Byte
             and     $03
             ret     z
             pop     af
             jr      L2945
-L29AB:      ld      b,(hl)
+; Multiply the grid index at HL by 24.
+Convert_Grid_Index_To_Coordinate:      ld      b,(hl)
             xor     a
 L29AD:      add     a,$18
             djnz    L29AD
             ret
             nop
+; Initialize enemy records using dungeon-dependent actor types and counts.
+Initialize_Dungeon_Enemy_Records:
             ld      a,(Dungeon_Number)
             and     a
             jr      z,L29C5
@@ -5483,7 +6452,7 @@ L29AD:      add     a,$18
 L29C5:      ld      d,$06
             ld      a,$02
 L29C9:      push    af
-            call    L29E6
+            call    Initialize_Enemy_At_Grid_Position
             pop     af
             inc     d
             dec     a
@@ -5495,12 +6464,13 @@ L29D3:      ld      d,$20
             ld      d,$40
 L29DB:      ld      a,$06
 L29DD:      push    af
-            call    L29E6
+            call    Initialize_Enemy_At_Grid_Position
             pop     af
             dec     a
             jr      nz,L29DD
             ret
-L29E6:      ld      e,$04
+; Select a spawn-table pair and add independent randomized 24-unit offsets.
+Initialize_Enemy_At_Grid_Position:      ld      e,$04
             ld      h,a
             call    Select_Enemy_Record_IX
             ld      c,h
@@ -5522,7 +6492,8 @@ L29FC:      add     a,(hl)
 L2A08:      inc     hl
             add     a,(hl)
             ld      b,a
-L2A0B:      push    ix
+; Initialize IX record from D=type, C=X, B=Y, E=initial state; mark active.
+Initialize_Enemy_Actor_Record:      push    ix
             pop     hl
             inc     hl
             ld      (hl),$00
@@ -5552,19 +6523,20 @@ L2A2D:      ld      c,b
             nop
             ld      c,b
             jr      nc,L29C6
-            jr      nc,L2A38
-L2A38:      push    iy
+            jr      nc,Service_Enemy_Visibility
+; Test each enemy against both player corridors and select visibility state.
+Service_Enemy_Visibility:      push    iy
             ld      a,$06
 L2A3C:      push    af
             call    Select_Enemy_Record_IX
             ld      c,$FF
             ld      iy,P1_Actor_Record
-            call    L2AF6
+            call    Test_Enemy_Player_Corridor
             ld      a,c
             and     a
             jp      p,L2A90
             ld      iy,P2_Actor_Record
-            call    L2AF6
+            call    Test_Enemy_Player_Corridor
             ld      a,c
             and     a
             jp      p,L2A90
@@ -5593,13 +6565,13 @@ L2A73:      ld      (ix+$1c),b
 ;*****************************************************************************
 ; SELECT SAME-CORRIDOR / VISIBILITY SOUND FOR SPECIAL MONSTERS
 ;
-; L2A38 reaches this selector only after L2AF6 has tested the enemy against the
+; Service_Enemy_Visibility reaches this selector only after Test_Enemy_Player_Corridor has tested the enemy against the
 ; player corridor/proximity geometry. The actor class is encoded in IX+$08
 ; bits 2-3:
 ;   $04 Burwor  -> deliberately posts no sound here
 ;   $08 Garwor  -> R2.B4  GARWOR VISIBLE
-;   $0C         -> R2.B3  THORWOR VISIBLE while LD1EB == 0
-;                  R2.B2  WORLUK PROXIMITY while LD1EB != 0
+;   $0C         -> R2.B3  THORWOR VISIBLE while Special_Encounter_Active == 0
+;                  R2.B2  WORLUK PROXIMITY while Special_Encounter_Active != 0
 ;
 ; The Garwor/Thorwor meanings agree with the game's own instruction text:
 ; invisible monsters become visible when they enter the same maze corridor as
@@ -5625,10 +6597,10 @@ L2A90:      ld      a,(LD1C6)
 Post_Selected_R2_Actor_State_Sound:
 L2AB5:      or      (hl)                ; Post R2.B2/R2.B3/R2.B4 selected above
             ld      (hl),a
-L2AB7:      call    L2614
+L2AB7:      call    Set_Random_Enemy_Direction_Delay
             ld      a,r
             ld      b,a
-            ld      a,(LD1E9)
+            ld      a,(Enemy_Speed_Escalation_Count)
             cp      $04
             jr      nc,L2AD0
             bit     3,b
@@ -5648,13 +6620,14 @@ L2AE3:      pop     af
             jp      nz,L2A3C
             pop     iy
             ret
-L2AEB:      ld      a,(LD1EB)
+L2AEB:      ld      a,(Special_Encounter_Active)
             and     a
             ld      a,$08               ; R2.B3 - THORWOR VISIBLE
             jr      z,L2AB5
             rrca                        ; -> $04, R2.B2 - WORLUK PROXIMITY
             jr      L2AB5
-L2AF6:      ld      a,(ix+$00)
+; Compare actor positions and use maze opening scans to test shared corridor.
+Test_Enemy_Player_Corridor:      ld      a,(ix+$00)
             and     $88
             cp      $80
             ret     nz
@@ -5662,7 +6635,7 @@ L2AF6:      ld      a,(ix+$00)
             and     $98
             cp      $80
             ret     nz
-            call    L2B7D
+            call    Fetch_Actor_Coordinate_Pair
             ld      a,e
 L2B0A:      sub     l
             cp      $F1
@@ -5671,10 +6644,10 @@ L2B0A:      sub     l
             jr      nc,L2B48
             ex      de,hl
 L2B14:      ld      a,h
-L2B15:      call    L244D
+L2B15:      call    Quantize_Coordinate_To_24_Pixel_Grid
             ld      h,a
             ld      a,d
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
 L2B1D:      sub     h
             jr      nc,L2B23
             ld      h,d
@@ -5692,17 +6665,17 @@ L2B25:      dec     c
             jr      nc,L2B35
             ld      a,$FF
 L2B35:      ld      e,a
-            call    L2477
+            call    Count_Open_Cells_Positive_Y
             pop     af
             pop     de
             dec     c
             ret     p
             ld      c,a
-            call    L2477
+            call    Count_Open_Cells_Positive_Y
             dec     c
             ret     p
             ld      c,$FF
-            call    L2B7D
+            call    Fetch_Actor_Coordinate_Pair
 L2B48:      ld      a,d
             sub     h
             cp      $EF
@@ -5711,10 +6684,10 @@ L2B48:      ld      a,d
             ret     nc
             ex      de,hl
 L2B52:      ld      a,l
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
             ld      l,a
             ld      a,e
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
             sub     l
             jr      nc,L2B61
             ld      l,e
@@ -5730,22 +6703,24 @@ L2B63:      dec     c
             ld      a,d
             add     a,$11
             ld      d,a
-            call    L2463
+            call    Count_Open_Cells_Positive_X
             pop     af
             pop     de
             dec     c
             ret     p
             ld      c,a
-            call    L2463
+            call    Count_Open_Cells_Positive_X
             dec     c
             ret
-L2B7D:      ld      d,(ix+$06)
+; Return IX coordinates in DE and IY coordinates in HL (X low, Y high).
+Fetch_Actor_Coordinate_Pair:      ld      d,(ix+$06)
             ld      e,(ix+$04)
             ld      h,(iy+$06)
             ld      l,(iy+$04)
             ret
             nop
-L2B8B:      ld      d,$00
+; Update actor flag bits 5 and 1 using player entry state, enemy class and position.
+Update_Enemy_Movement_Request_Flags:      ld      d,$00
             ld      ix,P1_Actor_Record
             bit     4,(ix+$00)
             jr      z,L2B99
@@ -5754,7 +6729,7 @@ L2B99:      ld      ix,P2_Actor_Record
             bit     4,(ix+$00)
             jr      z,L2BA5
             set     1,d
-L2BA5:      ld      a,(LD1EB)
+L2BA5:      ld      a,(Special_Encounter_Active)
             and     a
             jr      z,L2BAD
             ld      d,$03
@@ -5793,7 +6768,8 @@ L2BF7:      pop     af
             jr      nz,L2BAF
             ret
             nop
-L2BFD:
+; Consume a coin event and, when $D349 is clear, redirect IY to attract continuation $1052; inhibit both timer resume paths.
+Process_Pending_Coin_Event:
             ld      hl,Coin_Events_Pending
             ld      a,(hl)
             and     a
@@ -5804,18 +6780,19 @@ L2BFD:
             ret     nz
             ld      iy,$1052
             inc     a
-L2C0E:      ld      (LD050),a
-            ld      (LD053),a
+L2C0E:      ld      (Timer_2_Resume_Inhibited),a
+            ld      (Timer_1_Resume_Inhibited),a
             ret
-L2C15:      ld      a,(Game_Mode)
+; Wait for the six enemy slots to clear, then select Worluk, Wizard or dungeon-end progression.
+Service_Dungeon_Completion:      ld      a,(Game_Mode)
             and     a
             ret     z
-            ld      a,(LD1DB)
+            ld      a,(Gameplay_Processing_Enabled)
             and     a
             ret     z
             in      a, (COINPORT)
             and     $28
-            jp      z,L2D12
+            jp      z,Advance_Dungeon_Sequence
             ld      a,$06
 L2C28:      push    af
             call    Select_Enemy_Record_IX
@@ -5827,14 +6804,14 @@ L2C28:      push    af
             ld      a,(LD1BB)
             and     a
             ret     nz
-            ld      hl,LD1EB
+            ld      hl,Special_Encounter_Active
             ld      a,(hl)
             and     a
-            jr      nz,L2C78
+            jr      nz,Evaluate_Wizard_Encounter
             ld      a,(Dungeon_Number)
             dec     a
-            jp      z,L2CF9
-            call    L2CF0
+            jp      z,Wait_For_Dungeon_End
+            call    Set_Special_Encounter_Palette
             ld      (hl),a
             call    L3125
             ld      a,(L6C68)
@@ -5852,30 +6829,31 @@ Post_Worluk_Entry_Sound:
             ld      hl,LD1E8
             inc     (hl)
             ld      de,$010C
-            jp      L26EB
-L2C78:      ld      a,(P1_Actor_Record)
+            jp      Choose_Random_Enemy_Spawn_Position
+; Check player death state, special gates, dungeon number and randomized eligibility.
+Evaluate_Wizard_Encounter:      ld      a,(P1_Actor_Record)
             ld      hl,P2_Actor_Record
             or      (hl)
             bit     3,a
             ret     nz
-            ld      a,(LD1DF)
+            ld      a,(Dungeon_End_Pending)
             and     a
-            jr      nz,L2CF9
-            ld      hl,LD1C7
+            jr      nz,Wait_For_Dungeon_End
+            ld      hl,Wizard_Appearance_Gate
             ld      a,(hl)
             and     a
             ret     nz
             dec     hl
             ld      a,(hl)
             and     a
-            jr      nz,L2CF9
+            jr      nz,Wait_For_Dungeon_End
             ld      a,(Dungeon_Number)
             cp      $07
             jr      c,L2CA3
             call    Random_Byte
             and     $03
-            jr      z,L2CF9
-            jr      L2CD6
+            jr      z,Wait_For_Dungeon_End
+            jr      Schedule_Wizard_Encounter
 L2CA3:      ld      d,$FF
             ld      a,(P1_Lives)
             ld      b,a
@@ -5897,14 +6875,15 @@ L2CBF:      srl     d
             jr      nz,L2CBF
 L2CC4:      ld      a,(Dungeon_Number)
             cp      $03
-            jr      c,L2CF9
+            jr      c,Wait_For_Dungeon_End
 L2CCB:      srl     d
             dec     a
             jr      nz,L2CCB
             call    Random_Byte
             and     d
-            jr      nz,L2CF9
-L2CD6:      ld      a,$03
+            jr      nz,Wait_For_Dungeon_End
+; Arm the special-actor timers, color state and stream continuation.
+Schedule_Wizard_Encounter:      ld      a,$03
             ld      (LD04E),a
             ld      (LD04F),a
             ld      (hl),a
@@ -5915,13 +6894,15 @@ L2CD6:      ld      a,$03
             ld      (Timer_Group_2_Start),a
             ld      hl,$0403
             ld      (LD1F3),hl
-L2CF0:      ld      a,$0A
+; Write foreground palette color 3 for a special encounter.
+Set_Special_Encounter_Palette:      ld      a,$0A
             in      a, (CCMISC)
             ld      a,$52
             out     (COL3L),a
             ret
-L2CF9:      ld      a,$01
-            ld      (LD1DF),a
+; Wait until player projectiles and death animations are inactive.
+Wait_For_Dungeon_End:      ld      a,$01
+            ld      (Dungeon_End_Pending),a
             ld      hl,LD067
             ld      a,(LD087)
             or      (hl)
@@ -5932,7 +6913,8 @@ L2CF9:      ld      a,$01
             or      (hl)
             and     $08
             ret     nz
-L2D12:      ld      (LD1DB),a
+; Disable gameplay, arm stream continuation and select the next dungeon class/maze.
+Advance_Dungeon_Sequence:      ld      (Gameplay_Processing_Enabled),a
             inc     a
             ld      (Timer_Group_2_Start),a
             ld      a,(Dungeon_Number)
@@ -5982,7 +6964,8 @@ L2D4F:      call    Random_Byte
 L2D67:      ld      (Maze_Index),a
             ret
 ;
-L2D6B:      ld      a,(Game_Mode)
+; When both actors and remaining lives are exhausted, update stored scores, leave game mode and arm timer 2.
+Check_All_Player_Lives_Exhausted:      ld      a,(Game_Mode)
             and     a
             ret     z
             ld      a,(LD1D7)
@@ -5997,17 +6980,18 @@ L2D6B:      ld      a,(Game_Mode)
             inc     hl
             or      (hl)
             ret     nz
-            call    L1939
+            call    Update_Persistent_Score_Tables
             xor     a
             ld      (Game_Mode),a
             ld      (LD1D7),a
-            ld      (LD1DB),a
+            ld      (Gameplay_Processing_Enabled),a
             inc     a
             ld      (Timer_Group_2_Start),a
             ld      (LD1D9),a
             ret
             nop
-L2D9A:      ld      a,(LD1DB)
+; Gate on gameplay state and actor flags; evaluate directions and service movement.
+Service_Actor_Movement:      ld      a,(Gameplay_Processing_Enabled)
             and     a
             ret     z
             ld      a,(ix+$00)
@@ -6018,7 +7002,7 @@ L2D9A:      ld      a,(LD1DB)
             bit     7,(ix+$08)
             ret     nz
             bit     4,b
-            jp      nz,L30DD
+            jp      nz,Service_Actor_Entry_Movement
             ld      a,(ix+$1c)
             and     a
             jr      z,L2DBB
@@ -6026,11 +7010,11 @@ L2D9A:      ld      a,(LD1DB)
 L2DBB:      ld      a,(ix+$01)
             and     $0F
             ld      (ix+$01),a
-            call    L2E4F
+            call    Evaluate_Actor_Maze_Direction
             ld      a,(ix+$01)
             and     $F0
             ret     nz
-            call    L2E4F
+            call    Evaluate_Actor_Maze_Direction
             bit     2,(ix+$07)
             ret     nz
             ld      a,(ix+$01)
@@ -6046,10 +7030,10 @@ L2DBB:      ld      a,(ix+$01)
             ld      a,(ix+$07)
             inc     c
             exx
-            jp      L2FE2
+            jp      Select_Actor_Graphics_Frame
 L2DF2:      ld      bc,$0402
             ex      af,af'
-L2DF6:      call    L30D6
+L2DF6:      call    Fetch_Actor_XY
             cp      $04
             jr      c,L2E14
             ld      a,d
@@ -6094,11 +7078,12 @@ L2E41:      call    L2E4C
             ld      a,(ix+$01)
             and     $F0
             ret     nz
-            jr      L2E4F
+            jr      Evaluate_Actor_Maze_Direction
 L2E4C:      ld      (ix+$01),c
-L2E4F:      ld      c,$00
+; Evaluate requested direction bits against cell openings and coordinate alignment.
+Evaluate_Actor_Maze_Direction:      ld      c,$00
             exx
-            call    L30D6
+            call    Fetch_Actor_XY
             ld      a,(ix+$01)
             ld      b,a
             and     $0F
@@ -6206,7 +7191,7 @@ L2F0C:      cp      $F8
             jr      c,L2F14
             ld      h,$F0
 L2F14:      ld      (ix+$04),h
-            ld      a,(LD1EB)
+            ld      a,(Special_Encounter_Active)
             and     a
 L2F1B:      jr      z,L2F42
             ld      a,(LD1C6)
@@ -6291,7 +7276,7 @@ L2FA2:      ld      a,(ix+$08)
             sub     $04
             jr      z,L2FD7
             inc     hl
-            ld      a,(LD1EB)
+            ld      a,(Special_Encounter_Active)
             and     a
             jr      z,L2FD7
 L2FBE:      inc     hl
@@ -6315,7 +7300,8 @@ L2FD7:      ld      a,d
 L2FDC:      and     $FC
             or      b
             ld      (ix+$07),a
-L2FE2:      ld      de,L0008
+; Select directional actor frame and display offsets from facing and state bits.
+Select_Actor_Graphics_Frame:      ld      de,L0008
             bit     2,a
             ld      hl,L385C
             jr      z,L2FEF
@@ -6369,7 +7355,7 @@ L3033:      and     $03
             sub     $04
             jr      z,L3057
             add     hl,de
-            ld      a,(LD1EB)
+            ld      a,(Special_Encounter_Active)
             and     a
             jr      z,L3057
             add     hl,de
@@ -6380,7 +7366,7 @@ L3033:      and     $03
 L3057:      ld      c,(hl)
             inc     hl
             ld      b,(hl)
-            call    L30C7
+            call    Select_Actor_Display_Buffer
             ex      (sp),hl
             bit     2,l
             jr      nz,L3063
@@ -6438,7 +7424,8 @@ L30BF:      jr      nz,L30E1
             jr      nz,L30D3
             jr      nz,L30E5
             jr      nz,L30E7
-L30C7:      push    ix
+; Select one of two actor display records using the secondary state bit.
+Select_Actor_Display_Buffer:      push    ix
             pop     hl
             ld      de,L0008
             add     hl,de
@@ -6447,10 +7434,12 @@ L30C7:      push    ix
             jr      nz,L30D5
             add     hl,de
 L30D5:      inc     hl
-L30D6:      ld      e,(ix+$04)
+; Return X in E and Y in D.
+Fetch_Actor_XY:      ld      e,(ix+$04)
             ld      d,(ix+$06)
             ret
-L30DD:      ld      c,$01
+; Move entry actor vertically, then clear entry flag and update life display.
+Service_Actor_Entry_Movement:      ld      c,$01
             exx
             ld      a,(ix+$06)
             cp      $79
@@ -6459,7 +7448,7 @@ L30E7:      ld      a,(ix+$06)
             sub     $08
             ld      (ix+$06),a
             ld      a,(ix+$07)
-            jp      L2FE2
+            jp      Select_Actor_Graphics_Frame
 L30F5:      res     4,(ix+$00)
             ld      b,(ix+$04)
             call    L1F1F
@@ -6584,7 +7573,7 @@ Text_Score_Values:
 ;*******************************************************************************
 ; ACTOR DEATH ANIMATION TABLES
 ;
-; L2633 selects the monster table when IX+$07 bit 7 is set. Player deaths
+; Advance_Actor_Animation selects the monster table when IX+$07 bit 7 is set. Player deaths
 ; select one of four 14-entry groups with IX+$07 bits 5-4. Repeated actor
 ; and effect pointers are the frame sequence used by the game.
 ;*******************************************************************************
@@ -6943,8 +7932,7 @@ Worrior_Yellow_Frame_Pointers:
             DW      WORRIOR_YELLOW_FIRE_1,WORRIOR_YELLOW_FIRE_2
             DW      WORRIOR_YELLOW_FIRE_3,WORRIOR_YELLOW_FIRE_4
 ;*******************************************************************************
-; WORRIOR_BLUE_1
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_BLUE_1:
         DB       $00,$00,$00,$54,$00 ; . . . . . . . . . . . . 1 1 1 . . . . .
@@ -6968,8 +7956,7 @@ WORRIOR_BLUE_1:
 
 
 ;*******************************************************************************
-; WORRIOR_YELLOW_1
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_YELLOW_1:
         DB       $00,$00,$00,$A8,$00 ; . . . . . . . . . . . . 2 2 2 . . . . .
@@ -6992,8 +7979,7 @@ WORRIOR_YELLOW_1:
         DB       $00,$0A,$A0,$2A,$80 ; . . . . . . 2 2 2 2 . . . 2 2 2 2 . . .
 
 ;*******************************************************************************
-; WORRIOR_BLUE_2
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_BLUE_2:
         DB       $00,$00,$00,$54,$00 ; . . . . . . . . . . . . 1 1 1 . . . . .
@@ -7017,8 +8003,7 @@ WORRIOR_BLUE_2:
 
 
 ;*******************************************************************************
-; WORRIOR_YELLOW_2
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_YELLOW_2:
         DB       $00,$00,$00,$A8,$00 ; . . . . . . . . . . . . 2 2 2 . . . . .
@@ -7042,8 +8027,7 @@ WORRIOR_YELLOW_2:
 
 
 ;*******************************************************************************
-; WORRIOR_BLUE_3
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_BLUE_3:
         DB       $00,$00,$00,$54,$00 ; . . . . . . . . . . . . 1 1 1 . . . . .
@@ -7067,8 +8051,7 @@ WORRIOR_BLUE_3:
 
 
 ;*******************************************************************************
-; WORRIOR_YELLOW_3
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_YELLOW_3:
         DB       $00,$00,$00,$A8,$00 ; . . . . . . . . . . . . 2 2 2 . . . . .
@@ -7091,8 +8074,7 @@ WORRIOR_YELLOW_3:
         DB       $00,$00,$2A,$82,$A0 ; . . . . . . . . . 2 2 2 2 . . 2 2 2 . .
 
 ;*******************************************************************************
-; WORRIOR_YELLOW_1_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_YELLOW_1_UP:
         DB       $00,$00,$0C,$00,$00 ; . . . . . . . . . . 3 . . . . . . . . .
@@ -7116,8 +8098,7 @@ WORRIOR_YELLOW_1_UP:
 
 
 ;*******************************************************************************
-; WORRIOR_BLUE_1_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_BLUE_1_UP:
         DB       $00,$00,$0C,$00,$00 ; . . . . . . . . . . 3 . . . . . . . . .
@@ -7141,8 +8122,7 @@ WORRIOR_BLUE_1_UP:
 
 
 ;*******************************************************************************
-; WORRIOR_YELLOW_2_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_YELLOW_2_UP:
         DB       $00,$00,$0C,$00,$00 ; . . . . . . . . . . 3 . . . . . . . . .
@@ -7166,8 +8146,7 @@ WORRIOR_YELLOW_2_UP:
 
 
 ;*******************************************************************************
-; WORRIOR_BLUE_2_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_BLUE_2_UP:
         DB       $00,$00,$0C,$00,$00 ; . . . . . . . . . . 3 . . . . . . . . .
@@ -7191,8 +8170,7 @@ WORRIOR_BLUE_2_UP:
 
 
 ;*******************************************************************************
-; WORRIOR_YELLOW_3_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_YELLOW_3_UP:
         DB       $00,$00,$0C,$00,$00 ; . . . . . . . . . . 3 . . . . . . . . .
@@ -7215,8 +8193,7 @@ WORRIOR_YELLOW_3_UP:
         DB       $00,$00,$00,$A0,$80 ; . . . . . . . . . . . . 2 2 . . 2 . . .
 
 ;*******************************************************************************
-; WORRIOR_BLUE_3_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_BLUE_3_UP:
         DB       $00,$00,$0C,$00,$00 ; . . . . . . . . . . 3 . . . . . . . . .
@@ -7240,8 +8217,7 @@ WORRIOR_BLUE_3_UP:
 
             nop
 ;*******************************************************************************
-; GARWOR_3_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 GARWOR_3_UP:
         DB       $00,$00,$03,$00,$00 ; . . . . . . . . . . . 3 . . . . . . . .
@@ -7264,8 +8240,7 @@ GARWOR_3_UP:
         DB       $00,$02,$AA,$A8,$0C ; . . . . . . . 2 2 2 2 2 2 2 2 . . . 3 .
 
 ;*******************************************************************************
-; THORWOR_1
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 THORWOR_1:
         DB       $00,$00,$00,$00,$F0 ; . . . . . . . . . . . . . . . . 3 3 . .
@@ -7288,8 +8263,7 @@ THORWOR_1:
         DB       $00,$00,$51,$45,$00 ; . . . . . . . . 1 1 . 1 1 . 1 1 . . . .
 
 ;*******************************************************************************
-; THORWOR_2
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 THORWOR_2:
         DB       $00,$00,$00,$00,$F0 ; . . . . . . . . . . . . . . . . 3 3 . .
@@ -7312,8 +8286,7 @@ THORWOR_2:
         DB       $00,$00,$14,$51,$40 ; . . . . . . . . . 1 1 . 1 1 . 1 1 . . .
 
 ;*******************************************************************************
-; THORWOR_3
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 THORWOR_3:
         DB       $00,$88,$03,$FC,$00 ; . . . . 2 . 2 . . . . 3 3 3 3 . . . . .
@@ -7336,8 +8309,7 @@ THORWOR_3:
         DB       $00,$00,$05,$14,$50 ; . . . . . . . . . . 1 1 . 1 1 . 1 1 . .
 
 ;*******************************************************************************
-; THORWOR_1_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 THORWOR_1_UP:
         DB       $00,$0F,$30,$00,$00 ; . . . . . . 3 3 . 3 . . . . . . . . . .
@@ -7360,8 +8332,7 @@ THORWOR_1_UP:
         DB       $00,$00,$3C,$00,$00 ; . . . . . . . . . 3 3 . . . . . . . . .
 
 ;*******************************************************************************
-; THORWOR_2_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 THORWOR_2_UP:
         DB       $00,$3C,$3C,$00,$00 ; . . . . . 3 3 . . 3 3 . . . . . . . . .
@@ -7384,8 +8355,7 @@ THORWOR_2_UP:
         DB       $00,$00,$3F,$00,$00 ; . . . . . . . . . 3 3 3 . . . . . . . .
 
 ;*******************************************************************************
-; THORWOR_3_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 THORWOR_3_UP:
         DB       $00,$F0,$3C,$00,$00 ; . . . . 3 3 . . . 3 3 . . . . . . . . .
@@ -7579,23 +8549,23 @@ THORWOR_3_UP:
 ; The primary Astrocade custom I/O IC uses $10-$17 / block port $18; the
 ; secondary custom I/O IC uses $50-$57 / block port $58.
 ;*****************************************************************************
-Sound_Service_Entry:
-L8000:      jp      Service_Sound_And_Speech ; $8000 periodic service
-Sound_Request_Dispatch_Entry:
-L8003:      jp      Dispatch_Sound_Requests ; $8003 request/stream dispatcher
+Sound_Service_Entry: ; L8000 (legacy address)
+            jp      Service_Sound_And_Speech ; $8000 periodic service
+Sound_Request_Dispatch_Entry: ; L8003 (legacy address)
+            jp      Dispatch_Sound_Requests ; $8003 request/stream dispatcher
 Sound_Reset_All_Entry:
-L8006:
+; L8006 (legacy address)
             jp      Init_All_Sound_Engines ; $8006 sound initialization / speech-queue validation
 Speech_Request_Entry:
-L8009:
+; L8009 (legacy address)
             jp      Queue_Speech_Request
 Speech_Queue_Validate_Entry:
-L800C:
+; L800C (legacy address)
             jp      Validate_Speech_Queue_State
 
 ; If bit 7 is set, negate A and clear bit 7; otherwise return A unchanged.
-Normalize_Signed_Modulator_Value:
-L800F:      bit     7,a
+Normalize_Signed_Modulator_Value: ; L800F (legacy address)
+            bit     7,a
             jp      p,L8018
             neg
             res     7,a
@@ -7609,8 +8579,8 @@ L8018:      ret
 ; +$03 through +$10, transfers eight zero bytes to the sound registers, and
 ; clears the 42-byte modulator area immediately preceding the record.
 ;*****************************************************************************************
-Reset_Sound_Engine_Record:
-L8019:      ld      hl,L0011
+Reset_Sound_Engine_Record: ; L8019 (legacy address)
+            ld      hl,L0011
             add     hl,de
             ld      (hl),$01            ; (DE+17) = 1
 
@@ -7672,8 +8642,8 @@ L8019:      ld      hl,L0011
 ; selected boundary, and bit 5 sets SNDREC_STREAM_READY when the completion
 ; count expires. The resulting parameter value returns in B.
 ;*****************************************************************************************
-Update_Sound_Modulator_Slot:
-L8049:      push    iy
+Update_Sound_Modulator_Slot: ; L8049 (legacy address)
+            push    iy
             pop     hl
             add     hl,de
             dec     (hl)
@@ -7803,8 +8773,8 @@ L80E4:      ret
 ; I/O block port $18 or $58. Memory addresses $D246-$D2BD and I/O ports
 ; $10-$18/$50-$58 are separate Z80 address spaces.
 ;*****************************************************************************************
-Service_Sound_Engine_Record:
-L80E6:      xor     a
+Service_Sound_Engine_Record: ; L80E6 (legacy address)
+            xor     a
             cp      (iy+$11)
             jp      nz,L81C5
             cp      (iy+$10)
@@ -8259,8 +9229,8 @@ Sound_Stream_Op_Jump:
 ; ($10-$17/$50-$57). The OUT updates hardware immediately; the following RAM
 ; write mirrors the same value into record +$04..+$0B so periodic modulation and
 ; later OTIR block output operate on a coherent software register image.
-Sound_Write_Register_From_Stream:
-L8325:      push    iy
+Sound_Write_Register_From_Stream: ; L8325 (legacy address)
+            push    iy
             pop     de
             push    hl
             ld      c,a
@@ -8334,22 +9304,22 @@ Sound_Stream_Op_Tone_B:                 ; opcode $12 -> $12 / $52
             ld      hl,L0009
             jp      Sound_Write_Register_From_Stream
 
-Sound_Stream_Op_Tone_C:                 ; opcode $13 -> $13 / $53
-L8385:      ld      a,(hl)
+Sound_Stream_Op_Tone_C:                 ; opcode $13 -> $13 / $53 ; L8385 (legacy address)
+            ld      a,(hl)
             inc     hl
             exx
             ld      b,$05
             ld      hl,L0008
             jp      Sound_Write_Register_From_Stream
 
-Sound_Stream_Op_Reset_Engine:           ; opcode $03
-L8390:      exx
+Sound_Stream_Op_Reset_Engine:           ; opcode $03 ; L8390 (legacy address)
+            exx
             push    iy
             pop     de
             jp      Reset_Sound_Engine_Record
 
-Sound_Stream_Op_Yield:                  ; opcodes $00 and $0B-$0F
-L8397:      ld      a,$01
+Sound_Stream_Op_Yield:                  ; opcodes $00 and $0B-$0F ; L8397 (legacy address)
+            ld      a,$01
             ret
 
 Sound_Stream_Op_Wait:                   ; opcode $01
@@ -8470,8 +9440,8 @@ Sound_Stream_Op_Set_Record_Flag_0C:     ; opcode $08: enable slot-5-to-slot-4 co
 ; Opcodes $00 and $0B-$0F share the yield handler. Opcodes $10-$17 map one-to-one
 ; to the eight Astrocade output registers TONMO through VOLN.
 ;*****************************************************************************************
-Sound_Stream_Opcode_Table:
-L8407:      DW      Sound_Stream_Op_Yield                  ; $00
+Sound_Stream_Opcode_Table: ; L8407 (legacy address)
+            DW      Sound_Stream_Op_Yield                  ; $00
             DW      Sound_Stream_Op_Set_Delay_And_Yield    ; $01
             DW      Sound_Stream_Op_Jump                   ; $02
             DW      Sound_Stream_Op_Reset_Engine           ; $03
@@ -8509,8 +9479,8 @@ L8407:      DW      Sound_Stream_Op_Yield                  ; $00
 ; next stream pointer, clears STREAM_READY, and yields. Opcodes >= $18 are
 ; redirected to the $8740 fallback stream, whose first byte is reset opcode $03.
 ;*****************************************************************************************
-Decode_Sound_Stream_Commands:
-L8437:      ld      a,(iy+$11)
+Decode_Sound_Stream_Commands: ; L8437 (legacy address)
+            ld      a,(iy+$11)
             or      a
             jr      z,L846F
             ld      l,(iy+$01)
@@ -8547,8 +9517,8 @@ L8462:      or      a
 Sound_Stream_Decode_Return:
 L846F:      ret
 ; Count active-low bits in A and return eight times that count in A.
-Scale_Diagnostic_Active_Low_Bits:
-L8470:      xor     $FF
+Scale_Diagnostic_Active_Low_Bits: ; L8470 (legacy address)
+            xor     $FF
             ld      b,a
             xor     a
             ld      de,L0008
@@ -8567,8 +9537,8 @@ L8477:      rl      b
 ; Astrocade custom I/O IC sound generators from system/control/DIP input patterns
 ; and continues servicing speech.
 ;*****************************************************************************************
-Service_Diagnostic_Sound_Test:
-L8481:      ld      bc,L3010
+Service_Diagnostic_Sound_Test: ; L8481 (legacy address)
+            ld      bc,L3010
             out     (c),b
             ld      c,$50
             out     (c),b
@@ -8635,8 +9605,8 @@ L84EB:      out     (c),b
 ;   IY=$D270 -> modulators $D246-$D26F -> block port $18 -> IC $10-$17
 ;   IY=$D2AC -> modulators $D282-$D2AB -> block port $58 -> IC $50-$57
 ;*****************************************************************************************
-Service_Sound_And_Speech:
-L84F2:      ld      a,(Game_Mode)
+Service_Sound_And_Speech: ; L84F2 (legacy address)
+            ld      a,(Game_Mode)
             or      a
             jr      nz,L8501
             in      a, (COINPORT)       ;
@@ -8671,8 +9641,8 @@ L851C:      ret
 ; Accepted installs reset that engine, mark stream decoding active, store the
 ; new priority, and set the stream pointer.
 ;*****************************************************************************************
-Install_Sound_Stream:
-L851D:      ld      a,d
+Install_Sound_Stream: ; L851D (legacy address)
+            ld      a,d
             cp      (iy+$03)
             jr      c,L8537
             push    iy
@@ -8737,8 +9707,8 @@ L8537:      ret
 ;     B2 S:$8AF3 p1 WIZARD FIRE
 ;     B3 P:$8B2E/S:$8B5D p1 WORLUK ESCAPED   B4-B7 ignored
 ;*****************************************************************************************
-Dispatch_Sound_Request_2:
-L8538:      ld      hl,Sound_Request_2
+Dispatch_Sound_Request_2: ; L8538 (legacy address)
+            ld      hl,Sound_Request_2
             ld      a,(hl)
             or      a
             jr      z,L8582
@@ -8774,8 +9744,8 @@ L8538:      ld      hl,Sound_Request_2
             jp      c,Install_Sound_Stream
 Dispatch_Sound_Request_2_Return:
 L8582:      ret
-Dispatch_Sound_Request_3:
-L8583:      ld      hl,Sound_Request_3
+Dispatch_Sound_Request_3: ; L8583 (legacy address)
+            ld      hl,Sound_Request_3
             ld      a,(hl)
             ld      (hl),$00
             ld      iy,Primary_Sound_Engine_Record
@@ -8816,8 +9786,8 @@ L85D9:      rra                         ; R3.B6 ignored
             ld      hl,Sound_Stream_R3_B7_Primary
             jp      c,Install_Sound_Stream
             ret
-Dispatch_Sound_Request_4:
-L85E8:      ld      hl,Sound_Request_4
+Dispatch_Sound_Request_4: ; L85E8 (legacy address)
+            ld      hl,Sound_Request_4
             ld      a,(hl)
             ld      (hl),$00
             ld      iy,Primary_Sound_Engine_Record
@@ -8854,8 +9824,8 @@ L863A:      ret
             call    Install_Sound_Stream
             ld      d,$00
             ret
-Dispatch_Sound_R1_B0:
-L8643:      call    Init_All_Sound_Engines
+Dispatch_Sound_R1_B0: ; L8643 (legacy address)
+            call    Init_All_Sound_Engines
             ld      iy,Primary_Sound_Engine_Record
             ld      d,$00
             ld      hl,Sound_Stream_R1_B0_Primary
@@ -8863,8 +9833,8 @@ L8643:      call    Init_All_Sound_Engines
             ld      iy,Secondary_Sound_Engine_Record
             ld      hl,Sound_Stream_R1_B0_Secondary
             jp      Install_Sound_Stream
-Dispatch_Sound_R1_B4:
-L865C:      call    Init_All_Sound_Engines
+Dispatch_Sound_R1_B4: ; L865C (legacy address)
+            call    Init_All_Sound_Engines
             ld      d,$00
             ld      iy,Primary_Sound_Engine_Record
             ld      hl,Sound_Stream_R1_B4_Primary
@@ -8872,28 +9842,28 @@ L865C:      call    Init_All_Sound_Engines
             ld      iy,Secondary_Sound_Engine_Record
             ld      hl,Sound_Stream_R1_B4_Secondary
             jp      Install_Sound_Stream
-Dispatch_Sound_R1_B5_Coin_Up:
-L8675:      ld      iy,Primary_Sound_Engine_Record
+Dispatch_Sound_R1_B5_Coin_Up: ; L8675 (legacy address)
+            ld      iy,Primary_Sound_Engine_Record
             ld      d,$00
             ld      hl,Sound_Stream_R1_B5_Primary
             jp      Install_Sound_Stream
-Dispatch_Sound_R1_B1:
-L8681:      call    Init_All_Sound_Engines
+Dispatch_Sound_R1_B1: ; L8681 (legacy address)
+            call    Init_All_Sound_Engines
             ld      iy,Primary_Sound_Engine_Record
             ld      hl,Sound_Stream_R1_B1_Primary
             call    Install_Sound_Stream
             ld      iy,Secondary_Sound_Engine_Record
             ld      hl,Sound_Stream_R1_B1_Secondary
             jp      Install_Sound_Stream
-Dispatch_Sound_R1_B3:
-L8698:      call    Init_All_Sound_Engines
+Dispatch_Sound_R1_B3: ; L8698 (legacy address)
+            call    Init_All_Sound_Engines
             ld      iy,Primary_Sound_Engine_Record
             ld      d,$00
             ld      hl,Sound_Stream_R1_B3_Primary
             call    Install_Sound_Stream
             ret
-Dispatch_Sound_R1_B2:
-L86A8:      call    Init_All_Sound_Engines
+Dispatch_Sound_R1_B2: ; L86A8 (legacy address)
+            call    Init_All_Sound_Engines
             ld      iy,Secondary_Sound_Engine_Record
             ld      hl,Sound_Stream_R1_B2_Secondary
             ld      d,$00
@@ -8915,8 +9885,8 @@ L86A8:      call    Init_All_Sound_Engines
 ;   B2 P:$8741/S:$8772 p0   B3 P:$8981 p0
 ;   B4 P:$8A0C/S:$8A27 p0   B5 P:$8971 p0 (coin request)
 ;*****************************************************************************************
-Dispatch_Sound_Requests:
-L86C1:      ld      a,(Sound_Service_Enabled)
+Dispatch_Sound_Requests: ; L86C1 (legacy address)
+            ld      a,(Sound_Service_Enabled)
             or      a
             jr      z,L8717
             push    iy
@@ -8948,8 +9918,8 @@ Dispatch_Sound_Request_Banks_2_4:
 L86FE:      call    Dispatch_Sound_Request_2
             call    Dispatch_Sound_Request_3
             call    Dispatch_Sound_Request_4
-Decode_Installed_Sound_Streams:
-L8707:      ld      iy,Primary_Sound_Engine_Record
+Decode_Installed_Sound_Streams: ; L8707 (legacy address)
+            ld      iy,Primary_Sound_Engine_Record
             call    Decode_Sound_Stream_Commands
             ld      iy,Secondary_Sound_Engine_Record
             call    Decode_Sound_Stream_Commands
@@ -8977,22 +9947,27 @@ L8717:      ret
 ; Sound_Stream_* labels identify dispatcher-visible bytecode entry points.
 ; Lxxxx anchors remain exact ROM-address anchors for cross-reference purposes.
 ;*****************************************************************************************
+; @sound data address=$8740
 Sound_Stream_Invalid_Fallback:
-L8740:
+; L8740 (legacy address)
             DB      $03                 ; $03 RESET_ENGINE fallback command
-Sound_Stream_R1_B2_Primary:             ; R1.B2 primary, priority 0
-Sound_Stream_R2_B7_Primary:             ; R2.B7 primary, priority 1; same stream entry
-L8741:
+; @sound stream address=$8741 engine=primary request=R1_B2 priority=0
+Sound_Stream_R1_B2_Primary:
+; @sound stream address=$8741 engine=primary request=R2_B7 priority=1
+Sound_Stream_R2_B7_Primary:
+; L8741 (legacy address)
             DB      $13,$34,$12,$A8,$11,$FD,$10,$A7,$04,$F9,$FF,$B1
             DB      $A7,$05,$03,$55,$55,$04,$D6,$FF,$55,$06,$FF,$01
             DB      $17,$01,$05,$D6,$FF,$01,$16,$FF,$15,$0F,$04,$F2
             DB      $FF,$0F,$03,$FF,$03,$05,$01,$08,$05,$F2,$FF,$01
             DB      $00
-Sound_Stream_R1_B2_Secondary:             ; R1.B2 secondary, priority 0
-L8772:
+; @sound stream address=$8772 engine=secondary request=R1_B2 priority=0
+Sound_Stream_R1_B2_Secondary:
+; L8772 (legacy address)
             DB      $13,$6A,$12,$96,$11,$B2,$02,$47,$87
-Sound_Stream_R3_B7_Primary:             ; R3.B7 WORLUK ENTRY, primary, priority 1
-L877B:
+; @sound stream address=$877B engine=primary request=R3_B7 priority=1
+Sound_Stream_R3_B7_Primary:
+; L877B (legacy address)
             DB      $10,$10,$04,$F9,$FF,$A0,$10,$04,$21,$01,$01,$13
 L8787:
             DB      $29,$12,$34,$11,$3E,$14
@@ -9005,8 +9980,9 @@ L878D:
             DB      $11,$5E,$01,$08,$10,$50,$13,$54,$12,$6A,$11,$7E
             DB      $01,$08,$13,$4F,$12,$5E,$11,$6A,$01,$08,$13,$46
             DB      $12,$54,$11,$5E,$01,$08,$02,$99,$87
-Sound_Stream_R2_B2_Secondary:             ; R2.B2 WORLUK PROXIMITY, secondary, priority 1
-L87EA:
+; @sound stream address=$87EA engine=secondary request=R2_B2 priority=1
+Sound_Stream_R2_B2_Secondary:
+; L87EA (legacy address)
             DB      $10,$A0,$04,$F9
 L87EE:
             DB      $FF,$A0,$10,$FC,$21,$01,$01
@@ -9023,18 +9999,21 @@ L881A:
             DB      $FF,$01,$13,$27,$12
 L881F:
             DB      $1B,$11,$17,$02,$07,$88
-Sound_Stream_R2_B4_Secondary:             ; R2.B4 GARWOR VISIBLE, secondary, priority 0
-L8825:
+; @sound stream address=$8825 engine=secondary request=R2_B4 priority=0
+Sound_Stream_R2_B4_Secondary:
+; L8825 (legacy address)
             DB      $04,$F9,$FF,$20,$04,$FE,$23,$02,$01,$05,$F9,$FF
             DB      $02,$13,$13,$12,$0D,$11,$0B,$02,$07,$88
-Sound_Stream_R2_B3_Secondary:             ; R2.B3 THORWOR VISIBLE, secondary, priority 0
-L883B:
+; @sound stream address=$883B engine=secondary request=R2_B3 priority=0
+Sound_Stream_R2_B3_Secondary:
+; L883B (legacy address)
             DB      $04,$F9,$FF,$20,$02,$FE,$23
 L8842:
             DB      $01,$01,$05,$F9,$FF,$03,$13,$0A,$12,$08,$11,$06
             DB      $02,$07,$88
-Sound_Stream_R3_B2_B3_Secondary:             ; R3.B2/B3 MONSTER FIRE, secondary, priority 0
-L8851:
+; @sound stream address=$8851 engine=secondary request=R3_B2_B3 priority=0
+Sound_Stream_R3_B2_B3_Secondary:
+; L8851 (legacy address)
             DB      $13,$2C,$12,$14,$11,$0F,$10,$10,$05,$F9,$FF,$02
             DB      $04,$F9
 L885F:
@@ -9047,8 +10026,9 @@ L887A:
             DB      $03
 ; R2.B1 is posted by Post_Player_Fire_Sound in the projectile-launch path.
 ; The dispatcher installs this bytecode entry in the secondary engine.
-Sound_Stream_R2_B1_Secondary:             ; R2.B1 PLAYER FIRE, secondary, priority 0
-L887B:
+; @sound stream address=$887B engine=secondary request=R2_B1 priority=0
+Sound_Stream_R2_B1_Secondary:
+; L887B (legacy address)
             DB      $10,$18,$04,$F9,$FF,$18,$02,$FE,$21
 L8884:
             DB      $01,$01,$13,$27,$12,$46,$11,$7E,$05,$F9,$FF,$01
@@ -9064,24 +10044,28 @@ L88BB:
             DB      $01,$01,$05,$DD,$FF,$04,$13,$11,$12,$17,$11,$1F
             DB      $16,$9A,$15,$1A,$00,$05,$F9,$FF,$01,$06,$F9,$FF
             DB      $01,$00,$03
-Sound_Stream_R4_B0_Primary:             ; R4.B0 WIZARD DEATH, primary, priority 2
-L88E2:
+; @sound stream address=$88E2 engine=primary request=R4_B0 priority=2
+Sound_Stream_R4_B0_Primary:
+; L88E2 (legacy address)
             DB      $01,$02,$13,$2A,$12,$18,$11,$06,$10,$30,$04,$F9
             DB      $FF,$30,$20
 L88F1:
             DB      $FC,$01,$01,$01,$17,$00,$04,$DD,$FF,$20,$00
 L88FC:
             DB      $02,$01,$04,$04,$16,$FF,$15,$1F,$00
-Sound_Stream_R4_B0_Secondary:             ; R4.B0 WIZARD DEATH, secondary, priority 2
-L8905:
+; @sound stream address=$8905 engine=secondary request=R4_B0 priority=2
+Sound_Stream_R4_B0_Secondary:
+; L8905 (legacy address)
             DB      $13,$64,$12,$50,$11,$3C,$02,$EA,$88,$10,$20,$13
+; @sound stream label=Sound_Stream_R3_B1_Secondary address=$890E engine=secondary request=R3_B1 priority=0
 L8911:
             DB      $13,$12,$12,$11,$10,$17,$10,$16,$67,$15,$17,$04
             DB      $F9,$FF,$18,$20,$F8,$01,$02,$02,$01,$28,$03
 ; R2.B0 is posted by Request_Player_Death_Sound from the player branch of
 ; Handle_Actor_Death. The dispatcher installs this secondary stream at $8928.
-Sound_Stream_R2_B0_Secondary:             ; R2.B0 secondary - PLAYER DEATH, priority 1
-L8928:
+; @sound stream address=$8928 engine=secondary request=R2_B0 priority=1
+Sound_Stream_R2_B0_Secondary:
+; L8928 (legacy address)
             DB      $10,$28,$17,$84,$04,$DD,$FF
 L892F:
             DB      $84,$0A,$FF,$03,$01,$01,$16,$CC,$15,$0C,$14,$83
@@ -9094,28 +10078,34 @@ L8961:
 L8969:
             DB      $01,$60,$09,$06,$F9,$FF,$01,$00,$16,$FF,$15,$1F
             DB      $04,$F2,$FF,$0F,$02,$FF,$03,$19,$19,$02,$54,$89
-Sound_Stream_R1_B3_Primary:             ; R1.B3 primary, priority 0
-L8981:
+; @sound stream address=$8981 engine=primary request=R1_B3 priority=0
+Sound_Stream_R1_B3_Primary:
+; L8981 (legacy address)
             DB      $16,$22,$15,$12,$02,$54,$89
-Sound_Stream_R2_B6_Secondary:             ; R2.B6 PLAYER INPUT STATE, secondary, priority 0
-L8988:
+; @sound stream address=$8988 engine=secondary request=R2_B6 priority=0
+Sound_Stream_R2_B6_Secondary:
+; L8988 (legacy address)
             DB      $10,$20,$04,$F9,$FF,$20,$0C,$FF,$03,$02,$01,$16
             DB      $55,$15,$06,$13,$54,$12,$6A
+; @sound stream label=Sound_Stream_R1_B5_Primary address=$8971 engine=primary request=R1_B5 priority=0
 L899B:
             DB      $11,$FD,$01,$28,$03
-Sound_Stream_R1_B1_Primary:             ; R1.B1 primary, priority 0
-L89A0:
+; @sound stream address=$89A0 engine=primary request=R1_B1 priority=0
+Sound_Stream_R1_B1_Primary:
+; L89A0 (legacy address)
             DB      $10,$30,$14
 L89A3:
             DB      $81,$16,$FC,$15,$0E,$13,$46
 L89AA:
             DB      $12,$2C,$11,$FD,$00
-Sound_Stream_R1_B1_Secondary:             ; R1.B1 secondary, priority 0
-L89AF:
+; @sound stream address=$89AF engine=secondary request=R1_B1 priority=0
+Sound_Stream_R1_B1_Secondary:
+; L89AF (legacy address)
             DB      $10,$30,$14,$81,$16,$FD,$15,$0E,$13,$7E,$12,$59
             DB      $11,$6A,$00
-Sound_Stream_R1_B0_Primary:             ; R1.B0 primary, priority 0
-L89BE:
+; @sound stream address=$89BE engine=primary request=R1_B0 priority=0
+Sound_Stream_R1_B0_Primary:
+; L89BE (legacy address)
             DB      $10,$30,$16,$FE,$15,$0F,$14,$81,$13,$3E,$12,$A8
             DB      $11,$6A,$01,$42,$13,$37,$12,$70
 L89D2:
@@ -9123,27 +10113,31 @@ L89D2:
             DB      $13,$3E,$12
 L89E1:
             DB      $A8,$11,$6A,$00
-Sound_Stream_R1_B0_Secondary:             ; R1.B0 secondary, priority 0
-L89E5:
+; @sound stream address=$89E5 engine=secondary request=R1_B0 priority=0
+Sound_Stream_R1_B0_Secondary:
+; L89E5 (legacy address)
             DB      $10,$30,$14,$81,$16,$EE,$15,$0F,$13,$54,$12
 L89F0:
             DB      $6A,$11,$FD,$01,$42,$13,$5E,$12,$54,$11,$E1,$01
             DB      $16,$13,$46,$12,$3E,$11,$D4,$01,$34,$13,$54,$12
             DB      $7E,$11,$FD,$00
-Sound_Stream_R1_B4_Primary:             ; R1.B4 primary, priority 0
-L8A0C:
+; @sound stream address=$8A0C engine=primary request=R1_B4 priority=0
+Sound_Stream_R1_B4_Primary:
+; L8A0C (legacy address)
             DB      $10,$30,$16,$EF,$15,$0F,$14,$81,$13,$70,$12
 L8A17:
             DB      $3E,$11,$A8,$01,$60,$13,$70,$12,$42,$11,$A8,$01
             DB      $58,$02,$BE,$89
-Sound_Stream_R1_B4_Secondary:             ; R1.B4 secondary, priority 0
-L8A27:
+; @sound stream address=$8A27 engine=secondary request=R1_B4 priority=0
+Sound_Stream_R1_B4_Secondary:
+; L8A27 (legacy address)
             DB      $10,$30,$14,$81,$16,$EF,$15,$0F,$13,$4F,$12,$34
             DB      $11,$5E,$01,$60,$13,$54,$12,$37,$11,$5E,$01
 L8A3E:
             DB      $58,$02,$E5,$89
-Sound_Stream_R3_B4_Secondary:             ; R3.B4 MAGIC DOOR TRANSIT, priority 0
-L8A42:
+; @sound stream address=$8A42 engine=secondary request=R3_B4 priority=0
+Sound_Stream_R3_B4_Secondary:
+; L8A42 (legacy address)
             DB      $10,$14,$14,$48,$04,$F9,$FF,$14,$08,$FF,$23,$02
             DB      $03,$15,$28,$17,$20,$04,$DD,$FF,$54,$20,$04
 L8A59:
@@ -9152,47 +10146,55 @@ L8A5D:
             DB      $F9,$FF,$01,$16,$88,$13,$FD,$12,$FE,$11,$FF,$00
 L8A69:
             DB      $01,$06,$03
-Sound_Stream_R3_B5_Secondary:             ; R3.B5 WORLUK ESCAPE, priority 1
-L8A6C:
+; @sound stream address=$8A6C engine=secondary request=R3_B5 priority=1
+Sound_Stream_R3_B5_Secondary:
+; L8A6C (legacy address)
             DB      $13,$E0,$12,$C8,$11,$B6,$10,$14,$14,$48,$16,$88
             DB      $15,$28,$17,$20,$01,$20,$02,$42,$8A
-Sound_Stream_R3_B5_Primary:             ; R3.B5 WORLUK ESCAPE, priority 1
-L8A81:
+; @sound stream address=$8A81 engine=primary request=R3_B5 priority=1
+Sound_Stream_R3_B5_Primary:
+; L8A81 (legacy address)
             DB      $10,$09,$14,$48,$13,$E0,$12,$C8,$11,$B6,$16
 L8A8C:
             DB      $BB,$15,$0D,$01,$20,$04
 L8A92:
             DB      $F9,$FF,$21,$09,$02,$21,$02,$03,$05,$F9,$FF,$01
             DB      $02,$62,$8A
-Sound_Stream_R3_B0_Primary:             ; R3.B0 WORLUK DEATH, primary, priority 1
-L8AA1:
+; @sound stream address=$8AA1 engine=primary request=R3_B0 priority=1
+Sound_Stream_R3_B0_Primary:
+; L8AA1 (legacy address)
             DB      $04,$DD,$FF,$80,$00,$FE,$21,$01,$01,$17,$80,$10
             DB      $40,$13,$68,$12,$44,$11,$21,$05,$DD,$FF,$01,$15
             DB      $1F,$16,$EE,$00,$15,$2F,$05,$F9,$FF,$02,$06,$DD
             DB      $FF,$01,$04,$F9,$FF,$80,$02,$FF,$21,$01,$01,$14
             DB      $80,$04,$EB,$FF,$BF,$80,$01,$01,$02,$02,$00,$03
-Sound_Stream_R3_B0_Secondary:             ; R3.B0 WORLUK DEATH, secondary, priority 1
-L8ADD:
+; @sound stream address=$8ADD engine=secondary request=R3_B0 priority=1
+Sound_Stream_R3_B0_Secondary:
+; L8ADD (legacy address)
             DB      $13,$33,$12,$30,$11,$02,$01,$04,$04,$DD,$FF,$80
             DB      $00,$02,$21,$01,$01
 L8AEE:
             DB      $17,$00,$02,$AC,$8A
-Sound_Stream_R4_B2_Secondary:             ; R4.B2 WIZARD FIRE, secondary, priority 1
-L8AF3:
+; @sound stream address=$8AF3 engine=secondary request=R4_B2 priority=1
+Sound_Stream_R4_B2_Secondary:
+; L8AF3 (legacy address)
             DB      $02,$B3,$88
-Sound_Stream_R4_B1_Primary:             ; R4.B1 WIZARD APPEAR, priority 1
-L8AF6:
+; @sound stream address=$8AF6 engine=primary request=R4_B1 priority=1
+Sound_Stream_R4_B1_Primary:
+; L8AF6 (legacy address)
             DB      $10,$14,$14,$88,$13,$37,$12,$85,$11,$8D,$17,$00
             DB      $16,$AA,$15,$2A,$01,$28,$14,$00,$04,$F9
 L8B0C:
             DB      $FF,$5C,$14,$06,$01,$04,$04,$17,$28,$04,$D6,$FF
             DB      $04,$01,$FF,$01,$30,$30,$00
-Sound_Stream_R4_B1_Secondary:             ; R4.B1 WIZARD APPEAR, priority 1
-L8B1F:
+; @sound stream address=$8B1F engine=secondary request=R4_B1 priority=1
+Sound_Stream_R4_B1_Secondary:
+; L8B1F (legacy address)
             DB      $10,$10,$14,$86,$13,$29,$12,$35,$11,$7E,$16,$99
             DB      $15,$29,$00
-Sound_Stream_R4_B3_Primary:             ; R4.B3 WORLUK ESCAPED, primary, priority 1
-L8B2E:
+; @sound stream address=$8B2E engine=primary request=R4_B3 priority=1
+Sound_Stream_R4_B3_Primary:
+; L8B2E (legacy address)
             DB      $13,$A8,$12
 L8B31:
             DB      $1A,$11,$7E,$16,$DD,$15,$2D,$10,$1E,$17,$18,$14
@@ -9201,9 +10203,12 @@ L8B31:
 L8B4E:
             DB      $FF,$01,$14,$1C,$04,$EB,$FF,$1C,$01,$FD,$23,$07
             DB      $07,$00,$03
-Sound_Stream_R4_B3_Secondary:             ; R4.B3 WORLUK ESCAPED, secondary, priority 1
-L8B5D:
+; @sound stream address=$8B5D engine=secondary request=R4_B3 priority=1
+Sound_Stream_R4_B3_Secondary:
+; L8B5D (legacy address)
             DB      $13,$54,$12,$34,$11,$FD,$02,$34,$8B
+
+; @sound end
 
 ;******************************************************************************
 ; ENGLISH SC-01 SPEECH FRAGMENTS - $8B66-$9475
@@ -9223,7 +10228,7 @@ L8B5D:
 ; are intentionally sentence fragments that are combined by the phrase table.
 ;******************************************************************************
 
-; Fragment $00 @ $8B66: "Kill Worluk for double score"
+; @votrax fragment id=$00 address=$8B66 encoding=wow text="Kill Worluk for double score"
 SPK_Kill_Worluk_For_Double_Score:
             DB      $1D                 ; encoded SC-01 byte count
             DB      $83,$19,$27,$09,$18,$03,$2D,$26
@@ -9231,7 +10236,7 @@ SPK_Kill_Worluk_For_Double_Score:
             DB      $2B,$1E,$33,$0E,$23,$18,$1F,$19
             DB      $26,$35,$2B,$3E,$83
 
-; Fragment $01 @ $8B84: "If you get too powerful, I'll take care of you myself"
+; @votrax fragment id=$01 address=$8B84 encoding=wow text="If you get too powerful, I'll take care of you myself"
 SPK_F01_If_Too_Powerful:
             DB      $31                 ; encoded SC-01 byte count
             DB      $27,$1D,$22,$09,$36,$28,$1C,$3B
@@ -9242,32 +10247,32 @@ SPK_F01_If_Too_Powerful:
             DB      $15,$09,$29,$1F,$3B,$18,$1D,$3E
             DB      $83
 
-; Fragment $4E @ $8BB6: "You're in"
+; @votrax fragment id=$4E address=$8BB6 encoding=wow text="You're in"
 SPK_Youre_In:
             DB      $0A                 ; encoded SC-01 byte count
             DB      $83,$22,$36,$28,$33,$2B,$27,$0D
             DB      $3E,$83
 
-; Fragment $02 @ $8BC1: "The dungeons of Wor"
+; @votrax fragment id=$02 address=$8BC1 encoding=wow text="The dungeons of Wor"
 SPK_The_Dungeons_Of_Wor:
             DB      $14                 ; encoded SC-01 byte count
             DB      $83,$38,$33,$03,$1E,$33,$0D,$1A
             DB      $02,$0D,$12,$33,$0F,$2D,$26,$35
             DB      $2B,$2B,$3E,$BE
 
-; Fragment $03 @ $8BD6: "I am"
+; @votrax fragment id=$03 address=$8BD6 encoding=wow text="I am"
 SPK_I_Am:
             DB      $08                 ; encoded SC-01 byte count
             DB      $15,$23,$09,$29,$2F,$00,$0C,$3E
 
-; Fragment $04 @ $8BDF: "The Wizard of Wor"
+; @votrax fragment id=$04 address=$8BDF encoding=wow text="The Wizard of Wor"
 SPK_The_Wizard_Of_Wor:
             DB      $11                 ; encoded SC-01 byte count
             DB      $3E,$38,$73,$2D,$67,$12,$3A,$1E
             DB      $73,$4F,$03,$6D,$26,$35,$2B,$2B
             DB      $3E
 
-; Fragment $05 @ $8BF1: "One bite from my pretties, and you'll explode"
+; @votrax fragment id=$05 address=$8BF1 encoding=wow text="One bite from my pretties, and you'll explode"
 SPK_F05_One_Bite_Pretties:
             DB      $2B                 ; encoded SC-01 byte count
             DB      $2D,$33,$0D,$0E,$23,$08,$29,$2A
@@ -9277,7 +10282,7 @@ SPK_F05_One_Bite_Pretties:
             DB      $18,$3B,$19,$03,$1F,$25,$18,$26
             DB      $37,$1E,$3E
 
-; Fragment $06 @ $8C1D: "My creatures are radioactive"
+; @votrax fragment id=$06 address=$8C1D encoding=wow text="My creatures are radioactive"
 SPK_My_Creatures_Are_Radioactive:
             DB      $1C                 ; encoded SC-01 byte count
             DB      $0C,$15,$00,$09,$29,$19,$2B,$3C
@@ -9285,7 +10290,7 @@ SPK_My_Creatures_Are_Radioactive:
             DB      $06,$1E,$29,$35,$37,$2F,$00,$19
             DB      $2A,$0B,$0F,$3E
 
-; Fragment $07 @ $8C3A: "Worluk will escape through the door"
+; @votrax fragment id=$07 address=$8C3A encoding=wow text="Worluk will escape through the door"
 SPK_Worluk_Will_Escape_Through_The_Door:
             DB      $1E                 ; encoded SC-01 byte count
             DB      $2D,$26,$2B,$18,$33,$19,$03,$2D
@@ -9293,7 +10298,7 @@ SPK_Worluk_Will_Escape_Through_The_Door:
             DB      $09,$22,$25,$03,$38,$2B,$28,$38
             DB      $33,$1E,$26,$35,$2B,$3E
 
-; Fragment $22 @ $8C59: "You won't have a chance for your dance"
+; @votrax fragment id=$22 address=$8C59 encoding=wow text="You won't have a chance for your dance"
 SPK_F22_No_Chance_For_Dance:
             DB      $1E                 ; encoded SC-01 byte count
             DB      $22,$36,$28,$2D,$35,$0D,$2A,$1B
@@ -9301,7 +10306,7 @@ SPK_F22_No_Chance_For_Dance:
             DB      $0D,$1F,$03,$1D,$34,$2B,$29,$35
             DB      $2B,$1E,$6E,$0D,$1F,$3E
 
-; Fragment $23 @ $8C78: "Remember, I'm the Wizard, not you"
+; @votrax fragment id=$23 address=$8C78 encoding=wow text="Remember, I'm the Wizard, not you"
 SPK_Remember_Im_The_Wizard_Not_You:
             DB      $1F                 ; encoded SC-01 byte count
             DB      $83,$2B,$3C,$0C,$7B,$0C,$0E,$3A
@@ -9309,7 +10314,7 @@ SPK_Remember_Im_The_Wizard_Not_You:
             DB      $2D,$27,$12,$3A,$1E,$3E,$0D,$15
             DB      $2A,$29,$36,$37,$37,$3E,$83
 
-; Fragment $24 @ $8C98: "If you can't beat the rest, then you'll never get the best"
+; @votrax fragment id=$24 address=$8C98 encoding=wow text="If you can't beat the rest, then you'll never get the best"
 SPK_F24_Cant_Beat_Rest:
             DB      $2C                 ; encoded SC-01 byte count
             DB      $4B,$5D,$29,$09,$37,$19,$2F,$00
@@ -9319,7 +10324,7 @@ SPK_F24_Cant_Beat_Rest:
             DB      $3E,$1C,$42,$2A,$38,$32,$0E,$3B
             DB      $1F,$2A,$03,$83
 
-; Fragment $25 @ $8CC5: "If you destroy my babies, I'll pop you in the oven"
+; @votrax fragment id=$25 address=$8CC5 encoding=wow text="If you destroy my babies, I'll pop you in the oven"
 SPK_F25_Destroy_My_Babies:
             DB      $31                 ; encoded SC-01 byte count
             DB      $83,$27,$1D,$29,$09,$28,$1E,$3C
@@ -9330,14 +10335,14 @@ SPK_F25_Destroy_My_Babies:
             DB      $38,$21,$21,$33,$0F,$3B,$0D,$3E
             DB      $83
 
-; Fragment $26 @ $8CF7: "Now I'm getting mad"
+; @votrax fragment id=$26 address=$8CF7 encoding=wow text="Now I'm getting mad"
 SPK_Now_Im_Getting_Mad:
             DB      $15                 ; encoded SC-01 byte count
             DB      $83,$0D,$55,$23,$37,$15,$00,$09
             DB      $29,$0C,$1C,$3B,$2A,$27,$14,$0C
             DB      $2E,$00,$1E,$3E,$83
 
-; Fragment $27 @ $8D0D: "You'll never leave Wor alive"
+; @votrax fragment id=$27 address=$8D0D encoding=wow text="You'll never leave Wor alive"
 SPK_Youll_Never_Leave_Wor_Alive:
             DB      $1B                 ; encoded SC-01 byte count
             DB      $83,$22,$36,$28,$2D,$27,$18,$0D
@@ -9345,25 +10350,25 @@ SPK_Youll_Never_Leave_Wor_Alive:
             DB      $66,$75,$2B,$32,$18,$55,$00,$29
             DB      $0F,$3E,$83
 
-; Fragment $1B @ $8D29: "Garwor, go after them"
+; @votrax fragment id=$1B address=$8D29 encoding=wow text="Garwor, go after them"
 SPK_Garwor_Go_After_Them:
             DB      $15                 ; encoded SC-01 byte count
             DB      $83,$1C,$55,$2B,$2D,$35,$2B,$3E
             DB      $1C,$35,$35,$6F,$00,$1D,$2A,$3A
             DB      $38,$3B,$0C,$3E,$83
 
-; Fragment $08 @ $8D3F: "Watch the radar"
+; @votrax fragment id=$08 address=$8D3F encoding=wow text="Watch the radar"
 SPK_Watch_The_Radar:
             DB      $0E                 ; encoded SC-01 byte count
             DB      $83,$2D,$15,$2A,$10,$38,$33,$2B
             DB      $20,$1E,$15,$2B,$03,$83
 
-; Fragment $09 @ $8D4E: "Worrior"
+; @votrax fragment id=$09 address=$8D4E encoding=wow text="Worrior"
 SPK_Worrior:
             DB      $06                 ; encoded SC-01 byte count
             DB      $2D,$26,$2B,$29,$3A,$3E
 
-; Fragment $1A @ $8D55: "Now you get the heavyweights"
+; @votrax fragment id=$1A address=$8D55 encoding=wow text="Now you get the heavyweights"
 SPK_Now_You_Get_The_Heavyweights:
             DB      $1D                 ; encoded SC-01 byte count
             DB      $83,$0D,$15,$63,$77,$22,$36,$37
@@ -9371,14 +10376,14 @@ SPK_Now_You_Get_The_Heavyweights:
             DB      $5B,$42,$49,$0F,$3C,$2D,$45,$09
             DB      $22,$2A,$1F,$3E,$83
 
-; Fragment $35 @ $8D73: "You're asking for trouble"
+; @votrax fragment id=$35 address=$8D73 encoding=wow text="You're asking for trouble"
 SPK_Youre_Asking_For_Trouble:
             DB      $16                 ; encoded SC-01 byte count
             DB      $83,$29,$34,$34,$2B,$6F,$00,$5F
             DB      $59,$27,$14,$1D,$26,$2B,$2A,$2B
             DB      $73,$4E,$23,$18,$3E,$83
 
-; Fragment $1C @ $8D8A: "If you try any harder, you'll only meet with doom"
+; @votrax fragment id=$1C address=$8D8A encoding=wow text="If you try any harder, you'll only meet with doom"
 SPK_F1C_Try_Harder_Meet_Doom:
             DB      $2A                 ; encoded SC-01 byte count
             DB      $27,$1D,$29,$36,$28,$2A,$2B,$15
@@ -9388,7 +10393,7 @@ SPK_F1C_Try_Harder_Meet_Doom:
             DB      $2A,$2D,$27,$39,$5E,$28,$28,$0C
             DB      $3E,$83
 
-; Fragment $1D @ $8DB5: "Burwor, Garwor, and Thorwor will do you in"
+; @votrax fragment id=$1D address=$8DB5 encoding=wow text="Burwor, Garwor, and Thorwor will do you in"
 SPK_F1D_Bur_Gar_Thor_Do_You_In:
             DB      $27                 ; encoded SC-01 byte count
             DB      $83,$0E,$7A,$6B,$2D,$26,$2B,$3E
@@ -9397,7 +10402,7 @@ SPK_F1D_Bur_Gar_Thor_Do_You_In:
             DB      $2B,$3E,$2D,$27,$18,$1E,$36,$68
             DB      $22,$36,$28,$27,$0D,$3E,$83
 
-; Fragment $1E @ $8DDD: "My worlings are very very hungry"
+; @votrax fragment id=$1E address=$8DDD encoding=wow text="My worlings are very very hungry"
 SPK_My_Worlings_Are_Very_Very_Hungry:
             DB      $22                 ; encoded SC-01 byte count
             DB      $83,$0C,$15,$00,$09,$29,$2D,$66
@@ -9406,7 +10411,7 @@ SPK_My_Worlings_Are_Very_Very_Hungry:
             DB      $2B,$29,$1B,$73,$0D,$1C,$2B,$29
             DB      $3E,$83
 
-; Fragment $1F @ $8E00: "My magic is stronger than your weapons"
+; @votrax fragment id=$1F address=$8E00 encoding=wow text="My magic is stronger than your weapons"
 SPK_F1F_Magic_Stronger_Weapons:
             DB      $23                 ; encoded SC-01 byte count
             DB      $0C,$15,$40,$49,$69,$0C,$6F,$1E
@@ -9415,7 +10420,7 @@ SPK_F1F_Magic_Stronger_Weapons:
             DB      $29,$34,$34,$2B,$2D,$7B,$65,$32
             DB      $0D,$1F,$3E
 
-; Fragment $21 @ $8E24: "Your bones will lie in the dungeons of Wor"
+; @votrax fragment id=$21 address=$8E24 encoding=wow text="Your bones will lie in the dungeons of Wor"
 SPK_F21_Bones_In_Dungeons:
             DB      $26                 ; encoded SC-01 byte count
             DB      $83,$29,$34,$34,$2B,$4E,$26,$34
@@ -9424,7 +10429,7 @@ SPK_F21_Bones_In_Dungeons:
             DB      $0D,$1A,$02,$0D,$1F,$33,$0F,$2D
             DB      $26,$35,$2B,$2B,$3E,$83
 
-; Fragment $20 @ $8E4B: "While you developed science, we developed magic"
+; @votrax fragment id=$20 address=$8E4B encoding=wow text="While you developed science, we developed magic"
 SPK_F20_Science_Vs_Magic:
             DB      $2B                 ; encoded SC-01 byte count
             DB      $2D,$15,$00,$09,$18,$22,$76,$68
@@ -9434,32 +10439,32 @@ SPK_F20_Science_Vs_Magic:
             DB      $23,$25,$2A,$0C,$2F,$00,$1E,$1A
             DB      $0B,$19,$3E
 
-; Fragment $0A @ $8E77: "Hey, insert coin"
+; @votrax fragment id=$0A address=$8E77 encoding=wow text="Hey, insert coin"
 SPK_Hey_Insert_Coin:
             DB      $13                 ; encoded SC-01 byte count
             DB      $1B,$60,$4B,$62,$3E,$3E,$27,$0D
             DB      $1F,$7A,$6A,$3E,$59,$75,$34,$09
             DB      $22,$0D,$3E
 
-; Fragment $0B @ $8E8B: "Find me"
+; @votrax fragment id=$0B address=$8E8B encoding=wow text="Find me"
 SPK_Find_Me:
             DB      $0A                 ; encoded SC-01 byte count
             DB      $1D,$55,$49,$69,$0D,$1E,$0C,$2C
             DB      $3C,$3E
 
-; Fragment $0C @ $8E96: "I'm out of sight"
+; @votrax fragment id=$0C address=$8E96 encoding=wow text="I'm out of sight"
 SPK_Im_Out_Of_Sight:
             DB      $12                 ; encoded SC-01 byte count
             DB      $15,$49,$69,$0C,$03,$08,$35,$37
             DB      $1E,$15,$03,$1F,$25,$08,$4B,$69
             DB      $2A,$3E
 
-; Fragment $0D @ $8EA9: "Get ready"
+; @votrax fragment id=$0D address=$8EA9 encoding=wow text="Get ready"
 SPK_Get_Ready:
             DB      $08                 ; encoded SC-01 byte count
             DB      $1C,$3B,$2A,$2B,$3B,$1E,$29,$3E
 
-; Fragment $0E @ $8EB2: "You'd better hope you don't find me"
+; @votrax fragment id=$0E address=$8EB2 encoding=wow text="You'd better hope you don't find me"
 SPK_Youd_Better_Hope_You_Dont_Find_Me:
             DB      $20                 ; encoded SC-01 byte count
             DB      $22,$36,$28,$1E,$03,$0E,$42,$2A
@@ -9467,7 +10472,7 @@ SPK_Youd_Better_Hope_You_Dont_Find_Me:
             DB      $1E,$26,$0D,$2A,$5D,$55,$09,$22
             DB      $0D,$1E,$4C,$2C,$3C,$3E,$3E,$3E
 
-; Fragment $0F @ $8ED3: "Another coin for my treasure chest"
+; @votrax fragment id=$0F address=$8ED3 encoding=wow text="Another coin for my treasure chest"
 SPK_Another_Coin_For_My_Treasure_Chest:
             DB      $1E                 ; encoded SC-01 byte count
             DB      $15,$0D,$33,$39,$3A,$03,$19,$35
@@ -9475,13 +10480,13 @@ SPK_Another_Coin_For_My_Treasure_Chest:
             DB      $55,$49,$62,$2A,$2B,$02,$07,$3A
             DB      $2A,$10,$3B,$1F,$2A,$3E
 
-; Fragment $10 @ $8EF2: "Ha ha ha ha"
+; @votrax fragment id=$10 address=$8EF2 encoding=wow text="Ha ha ha ha"
 SPK_Ha_Ha_Ha_Ha:
             DB      $0A                 ; encoded SC-01 byte count
             DB      $3E,$1B,$55,$1B,$55,$1B,$15,$1B
             DB      $15,$3E
 
-; Fragment $11 @ $8EFD: "Ah good! My pets were getting hungry"
+; @votrax fragment id=$11 address=$8EFD encoding=wow text="Ah good! My pets were getting hungry"
 SPK_Ah_Good_My_Pets_Were_Getting_Hungry:
             DB      $22                 ; encoded SC-01 byte count
             DB      $64,$08,$03,$5C,$76,$76,$36,$36
@@ -9490,20 +10495,20 @@ SPK_Ah_Good_My_Pets_Were_Getting_Hungry:
             DB      $27,$14,$1B,$73,$54,$1C,$2B,$29
             DB      $3E,$3E
 
-; Fragment $12 @ $8F20: "You'll get the Arena"
+; @votrax fragment id=$12 address=$8F20 encoding=wow text="You'll get the Arena"
 SPK_Youll_Get_The_Arena:
             DB      $14                 ; encoded SC-01 byte count
             DB      $83,$22,$36,$28,$18,$1C,$3B,$2A
             DB      $3E,$3E,$38,$2C,$03,$48,$2B,$2C
             DB      $0D,$15,$3E,$BE
 
-; Fragment $36 @ $8F35: "Ha ha ha ha (padded)"
+; @votrax fragment id=$36 address=$8F35 encoding=wow text="Ha ha ha ha (padded)"
 SPK_Ha_Ha_Ha_Ha_Padded:
             DB      $0B                 ; encoded SC-01 byte count
             DB      $BE,$1B,$15,$1B,$15,$1B,$15,$1B
             DB      $15,$3E,$83
 
-; Fragment $13 @ $8F41: "Another worrior for my babies to devour"
+; @votrax fragment id=$13 address=$8F41 encoding=wow text="Another worrior for my babies to devour"
 SPK_F13_Worrior_For_Babies:
             DB      $23                 ; encoded SC-01 byte count
             DB      $15,$0D,$32,$38,$3A,$03,$2D,$26
@@ -9512,7 +10517,7 @@ SPK_F13_Worrior_For_Babies:
             DB      $1F,$2A,$28,$1E,$2C,$0F,$15,$34
             DB      $37,$2B,$3E
 
-; Fragment $14 @ $8F65: "Keep going and you will find me"
+; @votrax fragment id=$14 address=$8F65 encoding=wow text="Keep going and you will find me"
 SPK_Keep_Going_And_You_Will_Find_Me:
             DB      $1D                 ; encoded SC-01 byte count
             DB      $19,$6C,$25,$03,$1C,$26,$0B,$22
@@ -9520,7 +10525,7 @@ SPK_Keep_Going_And_You_Will_Find_Me:
             DB      $2D,$27,$18,$1D,$55,$0B,$22,$0D
             DB      $1E,$0C,$2C,$3C,$3E
 
-; Fragment $15 @ $8F83: "A few more dungeons and you'll be a"
+; @votrax fragment id=$15 address=$8F83 encoding=wow text="A few more dungeons and you'll be a"
 SPK_A_Few_More_Dungeons_And_Youll_Be_A:
             DB      $1D                 ; encoded SC-01 byte count
             DB      $15,$1D,$3C,$28,$28,$0C,$26,$2B
@@ -9528,25 +10533,25 @@ SPK_A_Few_More_Dungeons_And_Youll_Be_A:
             DB      $15,$0D,$1E,$29,$36,$68,$58,$0E
             DB      $2C,$3C,$03,$20,$06
 
-; Fragment $40 @ $8FA1: "Worlord"
+; @votrax fragment id=$40 address=$8FA1 encoding=wow text="Worlord"
 SPK_Worlord:
             DB      $08                 ; encoded SC-01 byte count
             DB      $2D,$66,$6B,$18,$26,$2B,$1E,$3E
 
-; Fragment $41 @ $8FAA: "Worlord (padded)"
+; @votrax fragment id=$41 address=$8FAA encoding=wow text="Worlord (padded)"
 SPK_Worlord_Padded:
             DB      $0A                 ; encoded SC-01 byte count
             DB      $83,$2D,$66,$6B,$18,$26,$2B,$1E
             DB      $3E,$83
 
-; Fragment $16 @ $8FB5: "Come back for more with"
+; @votrax fragment id=$16 address=$8FB5 encoding=wow text="Come back for more with"
 SPK_Come_Back_For_More_With:
             DB      $12                 ; encoded SC-01 byte count
             DB      $19,$15,$0C,$0E,$2E,$19,$1D,$26
             DB      $2B,$0C,$26,$35,$2B,$3E,$3E,$2D
             DB      $27,$39
 
-; Fragment $17 @ $8FC8: "The dungeons of Wor await your return"
+; @votrax fragment id=$17 address=$8FC8 encoding=wow text="The dungeons of Wor await your return"
 SPK_F17_Dungeons_Await_Return:
             DB      $27                 ; encoded SC-01 byte count
             DB      $83,$38,$33,$1E,$73,$4D,$1A,$3B
@@ -9555,7 +10560,7 @@ SPK_F17_Dungeons_Await_Return:
             DB      $2A,$03,$29,$26,$35,$2B,$2B,$09
             DB      $3C,$2A,$7A,$2B,$0D,$3E,$83
 
-; Fragment $18 @ $8FF0: "Deep in the caverns of Wor, you will meet me"
+; @votrax fragment id=$18 address=$8FF0 encoding=wow text="Deep in the caverns of Wor, you will meet me"
 SPK_F18_Deep_Caverns_Meet_Me:
             DB      $2B                 ; encoded SC-01 byte count
             DB      $83,$1E,$6C,$3C,$25,$27,$0D,$38
@@ -9565,20 +10570,20 @@ SPK_F18_Deep_Caverns_Meet_Me:
             DB      $18,$0C,$6C,$7C,$2A,$03,$0C,$2C
             DB      $3C,$03,$83
 
-; Fragment $19 @ $901C: "thanks you"
+; @votrax fragment id=$19 address=$901C encoding=wow text="thanks you"
 SPK_Thanks_You:
             DB      $0E                 ; encoded SC-01 byte count
             DB      $3E,$39,$39,$2F,$00,$14,$19,$1F
             DB      $03,$29,$36,$28,$37,$3E
 
-; Fragment $29 @ $902B: "You know you can do better"
+; @votrax fragment id=$29 address=$902B encoding=wow text="You know you can do better"
 SPK_You_Know_You_Can_Do_Better:
             DB      $18                 ; encoded SC-01 byte count
             DB      $83,$22,$36,$28,$0D,$75,$75,$35
             DB      $22,$36,$28,$19,$2F,$00,$0D,$1E
             DB      $36,$28,$0E,$7B,$2A,$3A,$3E,$83
 
-; Fragment $2A @ $9044: "Hurry back, I can't wait to do it again"
+; @votrax fragment id=$2A address=$9044 encoding=wow text="Hurry back, I can't wait to do it again"
 SPK_F2A_Hurry_Back:
             DB      $26                 ; encoded SC-01 byte count
             DB      $1B,$7A,$6B,$29,$0E,$2F,$00,$19
@@ -9587,7 +10592,7 @@ SPK_F2A_Hurry_Back:
             DB      $2A,$36,$37,$1E,$76,$28,$27,$2A
             DB      $32,$1C,$45,$42,$0D,$3E
 
-; Fragment $2B @ $906B: "You can start anew, but for now you're through"
+; @votrax fragment id=$2B address=$906B encoding=wow text="You can start anew, but for now you're through"
 SPK_F2B_Start_Anew_Youre_Through:
             DB      $27                 ; encoded SC-01 byte count
             DB      $22,$36,$28,$19,$2F,$00,$0D,$1F
@@ -9596,7 +10601,7 @@ SPK_F2B_Start_Anew_Youre_Through:
             DB      $2B,$0D,$15,$63,$77,$29,$34,$34
             DB      $2B,$39,$2B,$77,$37,$3E,$BE
 
-; Fragment $2C @ $9093: "He he he ho ho ho ha ha ha ha, that was fun"
+; @votrax fragment id=$2C address=$9093 encoding=wow text="He he he ho ho ho ha ha ha ha, that was fun"
 SPK_F2C_He_Ho_Ha_That_Was_Fun:
             DB      $22                 ; encoded SC-01 byte count
             DB      $1B,$6C,$1B,$6C,$1B,$6C,$1B,$26
@@ -9605,7 +10610,7 @@ SPK_F2C_He_Ho_Ha_That_Was_Fun:
             DB      $2A,$03,$03,$2D,$33,$12,$1D,$33
             DB      $0D,$3E
 
-; Fragment $2D @ $90B6: "Welcome to my world of Wor"
+; @votrax fragment id=$2D address=$90B6 encoding=wow text="Welcome to my world of Wor"
 SPK_Welcome_To_My_World_Of_Wor:
             DB      $19                 ; encoded SC-01 byte count
             DB      $2D,$7B,$18,$19,$33,$0C,$3E,$2A
@@ -9613,7 +10618,7 @@ SPK_Welcome_To_My_World_Of_Wor:
             DB      $58,$1E,$33,$0F,$2D,$26,$35,$2B
             DB      $3E
 
-; Fragment $2E @ $90D0: "So you've come to score in the world of Wor"
+; @votrax fragment id=$2E address=$90D0 encoding=wow text="So you've come to score in the world of Wor"
 SPK_F2E_Come_To_Score:
             DB      $21                 ; encoded SC-01 byte count
             DB      $1F,$66,$29,$36,$37,$0F,$19,$73
@@ -9622,7 +10627,7 @@ SPK_F2E_Come_To_Score:
             DB      $18,$1E,$33,$0F,$2D,$66,$35,$2B
             DB      $3E
 
-; Fragment $2F @ $90F2: "You're off to see the Wizard, the magical Wizard of Wor"
+; @votrax fragment id=$2F address=$90F2 encoding=wow text="You're off to see the Wizard, the magical Wizard of Wor"
 SPK_F2F_Off_To_See_Wizard:
             DB      $2C                 ; encoded SC-01 byte count
             DB      $29,$34,$34,$2B,$3D,$1D,$2A,$36
@@ -9632,7 +10637,7 @@ SPK_F2F_Off_To_See_Wizard:
             DB      $27,$12,$3A,$1E,$B3,$0F,$2D,$35
             DB      $34,$2B,$3E,$3E
 
-; Fragment $30 @ $911F: "Burwor hasn't eaten anyone in months"
+; @votrax fragment id=$30 address=$911F encoding=wow text="Burwor hasn't eaten anyone in months"
 SPK_Burwor_Hasnt_Eaten_Anyone_In_Months:
             DB      $20                 ; encoded SC-01 byte count
             DB      $83,$0E,$3A,$2B,$2D,$26,$2B,$1B
@@ -9640,14 +10645,14 @@ SPK_Burwor_Hasnt_Eaten_Anyone_In_Months:
             DB      $3B,$0D,$29,$2D,$33,$0D,$03,$0B
             DB      $0D,$0C,$33,$0D,$39,$1F,$3E,$83
 
-; Fragment $31 @ $9140: "My babies breathe fire"
+; @votrax fragment id=$31 address=$9140 encoding=wow text="My babies breathe fire"
 SPK_My_Babies_Breathe_Fire:
             DB      $16                 ; encoded SC-01 byte count
             DB      $0C,$15,$09,$29,$0E,$60,$0E,$29
             DB      $22,$1F,$03,$0E,$2B,$3C,$29,$39
             DB      $1D,$55,$00,$21,$2B,$3E
 
-; Fragment $32 @ $9157: "I'll fry you with my lightning bolts"
+; @votrax fragment id=$32 address=$9157 encoding=wow text="I'll fry you with my lightning bolts"
 SPK_Ill_Fry_You_With_My_Lightning_Bolts:
             DB      $26                 ; encoded SC-01 byte count
             DB      $83,$15,$00,$09,$29,$18,$1D,$2B
@@ -9656,7 +10661,7 @@ SPK_Ill_Fry_You_With_My_Lightning_Bolts:
             DB      $23,$48,$69,$2A,$0D,$27,$14,$0E
             DB      $26,$18,$2A,$1F,$3E,$83
 
-; Fragment $28 @ $917E: "Garwor and Thorwor become invisible"
+; @votrax fragment id=$28 address=$917E encoding=wow text="Garwor and Thorwor become invisible"
 SPK_Garwor_And_Thorwor_Become_Invisible:
             DB      $22                 ; encoded SC-01 byte count
             DB      $1C,$15,$2B,$2D,$26,$2B,$2F,$00
@@ -9665,7 +10670,7 @@ SPK_Garwor_And_Thorwor_Become_Invisible:
             DB      $27,$0D,$0F,$4B,$52,$0B,$0E,$18
             DB      $3E,$83
 
-; Fragment $33 @ $91A1: "Thorwor is red, mean, and hungry for space food"
+; @votrax fragment id=$33 address=$91A1 encoding=wow text="Thorwor is red, mean, and hungry for space food"
 SPK_F33_Thorwor_Red_Hungry:
             DB      $2C                 ; encoded SC-01 byte count
             DB      $83,$39,$26,$2B,$2D,$26,$2B,$3E
@@ -9675,7 +10680,7 @@ SPK_F33_Thorwor_Red_Hungry:
             DB      $1F,$25,$06,$09,$29,$1F,$1D,$37
             DB      $37,$1E,$3E,$83
 
-; Fragment $34 @ $91CE: "Worrior fear, I draw near, each time I appear"
+; @votrax fragment id=$34 address=$91CE encoding=wow text="Worrior fear, I draw near, each time I appear"
 SPK_F34_Worrior_Fear:
             DB      $28                 ; encoded SC-01 byte count
             DB      $2D,$26,$2B,$29,$3A,$1D,$21,$0A
@@ -9684,25 +10689,25 @@ SPK_F34_Worrior_Fear:
             DB      $10,$2A,$15,$09,$22,$0C,$15,$00
             DB      $09,$29,$32,$25,$61,$49,$2B,$3E
 
-; Fragment $37 @ $91F7: "Worrior (padded)"
+; @votrax fragment id=$37 address=$91F7 encoding=wow text="Worrior (padded)"
 SPK_Worrior_Padded:
             DB      $07                 ; encoded SC-01 byte count
             DB      $AD,$26,$2B,$29,$3A,$3E,$83
 
-; Fragment $38 @ $91FF: "You've just been fried by"
+; @votrax fragment id=$38 address=$91FF encoding=wow text="You've just been fried by"
 SPK_Youve_Just_Been_Fried_By:
             DB      $17                 ; encoded SC-01 byte count
             DB      $29,$36,$37,$0F,$03,$1A,$33,$1F
             DB      $2A,$0E,$3B,$0D,$1D,$2B,$15,$0B
             DB      $22,$1E,$3E,$0E,$15,$0A,$22
 
-; Fragment $39 @ $9217: "Bite the bolt"
+; @votrax fragment id=$39 address=$9217 encoding=wow text="Bite the bolt"
 SPK_Bite_The_Bolt:
             DB      $0F                 ; encoded SC-01 byte count
             DB      $83,$0E,$23,$15,$29,$2A,$38,$33
             DB      $0E,$35,$35,$18,$2A,$3E,$83
 
-; Fragment $3A @ $9227: "Wasn't that lightning bolt delicious"
+; @votrax fragment id=$3A address=$9227 encoding=wow text="Wasn't that lightning bolt delicious"
 SPK_Wasnt_That_Lightning_Bolt_Delicious:
             DB      $1D                 ; encoded SC-01 byte count
             DB      $2D,$33,$1F,$0D,$2A,$38,$2F,$2A
@@ -9710,7 +10715,7 @@ SPK_Wasnt_That_Lightning_Bolt_Delicious:
             DB      $0E,$26,$18,$2A,$03,$1E,$2C,$18
             DB      $0B,$11,$32,$1F,$3E
 
-; Fragment $3B @ $9245: "And my teleporting spell can be even faster"
+; @votrax fragment id=$3B address=$9245 encoding=wow text="And my teleporting spell can be even faster"
 SPK_F3B_Teleport_Spell_Faster:
             DB      $2A                 ; encoded SC-01 byte count
             DB      $83,$2E,$0D,$1E,$03,$0C,$15,$0B
@@ -9720,7 +10725,7 @@ SPK_F3B_Teleport_Spell_Faster:
             DB      $0F,$3B,$0D,$1D,$2E,$1F,$2A,$3A
             DB      $3E,$83
 
-; Fragment $3C @ $9270: "Now you know the taste of my magic"
+; @votrax fragment id=$3C address=$9270 encoding=wow text="Now you know the taste of my magic"
 ; The decoded SC-01 commands at $9286-$9287 are the valid V -> M transition.
 SPK_Now_You_Know_The_Taste_Of_My_Magic:
             DB      $23                 ; encoded SC-01 byte count
@@ -9730,14 +10735,14 @@ SPK_Now_You_Know_The_Taste_Of_My_Magic:
             DB      $0A,$22,$0C,$2F,$00,$1E,$1A,$0B
             DB      $19,$03,$83
 
-; Fragment $3D @ $9294: "Maybe you'll see me again"
+; @votrax fragment id=$3D address=$9294 encoding=wow text="Maybe you'll see me again"
 SPK_Maybe_Youll_See_Me_Again:
             DB      $16                 ; encoded SC-01 byte count
             DB      $0C,$20,$29,$0E,$2C,$29,$36,$37
             DB      $18,$1F,$2C,$3C,$0C,$3C,$2C,$03
             DB      $33,$1C,$06,$01,$0D,$3E
 
-; Fragment $3E @ $92AB: "Your explosion was music to my ears"
+; @votrax fragment id=$3E address=$92AB encoding=wow text="Your explosion was music to my ears"
 SPK_Your_Explosion_Was_Music_To_My_Ears:
             DB      $23                 ; encoded SC-01 byte count
             DB      $22,$34,$34,$2B,$02,$19,$5F,$25
@@ -9746,13 +10751,13 @@ SPK_Your_Explosion_Was_Music_To_My_Ears:
             DB      $28,$0C,$15,$09,$22,$03,$3C,$3A
             DB      $2B,$1F,$3E
 
-; Fragment $3F @ $92CF: "I'll say it again"
+; @votrax fragment id=$3F address=$92CF encoding=wow text="I'll say it again"
 SPK_Ill_Say_It_Again:
             DB      $10                 ; encoded SC-01 byte count
             DB      $15,$00,$09,$29,$18,$1F,$20,$22
             DB      $27,$2A,$33,$1C,$06,$01,$0D,$3E
 
-; Fragment $42 @ $92E0: "Be forewarned! You approach the Pit"
+; @votrax fragment id=$42 address=$92E0 encoding=wow text="Be forewarned! You approach the Pit"
 SPK_Be_Forewarned_You_Approach_The_Pit:
             DB      $22                 ; encoded SC-01 byte count
             DB      $83,$0E,$3C,$2C,$1D,$26,$2B,$2D
@@ -9761,7 +10766,7 @@ SPK_Be_Forewarned_You_Approach_The_Pit:
             DB      $2A,$10,$3E,$38,$33,$25,$27,$2A
             DB      $3E,$83
 
-; Fragment $43 @ $9303: "Your path leads directly to the Pit"
+; @votrax fragment id=$43 address=$9303 encoding=wow text="Your path leads directly to the Pit"
 SPK_Your_Path_Leads_Directly_To_The_Pit:
             DB      $22                 ; encoded SC-01 byte count
             DB      $83,$29,$34,$34,$2B,$25,$2E,$39
@@ -9770,14 +10775,14 @@ SPK_Your_Path_Leads_Directly_To_The_Pit:
             DB      $37,$3E,$3E,$38,$33,$25,$27,$2A
             DB      $3E,$83
 
-; Fragment $44 @ $9326: "Deeper, ever deeper into"
+; @votrax fragment id=$44 address=$9326 encoding=wow text="Deeper, ever deeper into"
 SPK_Deeper_Ever_Deeper_Into:
             DB      $16                 ; encoded SC-01 byte count
             DB      $83,$1E,$3C,$2C,$25,$3A,$3E,$3B
             DB      $0F,$3A,$1E,$3C,$2C,$25,$3A,$3E
             DB      $27,$0D,$2A,$28,$3E,$83
 
-; Fragment $45 @ $933D: "Beware! You are in the Worlord dungeons"
+; @votrax fragment id=$45 address=$933D encoding=wow text="Beware! You are in the Worlord dungeons"
 SPK_F45_Worlord_Dungeons:
             DB      $21                 ; encoded SC-01 byte count
             DB      $83,$0E,$29,$2D,$3B,$2B,$3E,$29
@@ -9786,7 +10791,7 @@ SPK_F45_Worlord_Dungeons:
             DB      $1E,$33,$0D,$1A,$02,$0D,$12,$3E
             DB      $83
 
-; Fragment $46 @ $935F: "Ah! You thought you could hide, but I'm the dungeon master"
+; @votrax fragment id=$46 address=$935F encoding=wow text="Ah! You thought you could hide, but I'm the dungeon master"
 SPK_F46_Dungeon_Master:
             DB      $2F                 ; encoded SC-01 byte count
             DB      $83,$24,$15,$3E,$29,$36,$28,$39
@@ -9796,7 +10801,7 @@ SPK_F46_Dungeon_Master:
             DB      $38,$33,$1E,$33,$0D,$1A,$02,$0D
             DB      $0C,$2E,$1F,$2A,$3A,$3E,$83
 
-; Fragment $47 @ $938F: "Thor, Bur, Gar! Dinner's ready"
+; @votrax fragment id=$47 address=$938F encoding=wow text="Thor, Bur, Gar! Dinner's ready"
 SPK_Thor_Bur_Gar_Dinners_Ready:
             DB      $1B                 ; encoded SC-01 byte count
             DB      $83,$39,$26,$35,$2B,$03,$0E,$3A
@@ -9804,7 +10809,7 @@ SPK_Thor_Bur_Gar_Dinners_Ready:
             DB      $4D,$3A,$1F,$03,$2B,$7B,$09,$1E
             DB      $29,$3E,$83
 
-; Fragment $48 @ $93AB: "Hey! Your space boots untied"
+; @votrax fragment id=$48 address=$93AB encoding=wow text="Hey! Your space boots untied"
 SPK_Hey_Your_Space_Boots_Untied:
             DB      $1F                 ; encoded SC-01 byte count
             DB      $1B,$60,$4B,$62,$3E,$3E,$29,$34
@@ -9812,7 +10817,7 @@ SPK_Hey_Your_Space_Boots_Untied:
             DB      $03,$0E,$28,$37,$2A,$1F,$03,$33
             DB      $0D,$2A,$15,$0A,$22,$1E,$3E
 
-; Fragment $49 @ $93CB: "My beasts run wild in the Worlord dungeons"
+; @votrax fragment id=$49 address=$93CB encoding=wow text="My beasts run wild in the Worlord dungeons"
 SPK_F49_Beasts_Wild_Worlord:
             DB      $2C                 ; encoded SC-01 byte count
             DB      $83,$0C,$15,$00,$09,$22,$0E,$2C
@@ -9822,7 +10827,7 @@ SPK_F49_Beasts_Wild_Worlord:
             DB      $2B,$1E,$3E,$1E,$33,$0D,$1A,$02
             DB      $0D,$12,$3E,$83
 
-; Fragment $4A @ $93F8: "Now your only chance is your dance"
+; @votrax fragment id=$4A address=$93F8 encoding=wow text="Now your only chance is your dance"
 SPK_Now_Your_Only_Chance_Is_Your_Dance:
             DB      $1C                 ; encoded SC-01 byte count
             DB      $0D,$15,$63,$77,$29,$34,$34,$2B
@@ -9830,7 +10835,7 @@ SPK_Now_Your_Only_Chance_Is_Your_Dance:
             DB      $1F,$0B,$1F,$29,$34,$34,$2B,$1E
             DB      $2E,$0D,$1F,$3E
 
-; Fragment $4B @ $9415: "Are you fit to survive the Pit"
+; @votrax fragment id=$4B address=$9415 encoding=wow text="Are you fit to survive the Pit"
 SPK_Are_You_Fit_To_Survive_The_Pit:
             DB      $24                 ; encoded SC-01 byte count
             DB      $83,$24,$2B,$03,$03,$22,$36,$28
@@ -9839,7 +10844,7 @@ SPK_Are_You_Fit_To_Survive_The_Pit:
             DB      $22,$0F,$03,$03,$38,$33,$03,$83
             DB      $25,$27,$2A,$3E
 
-; Fragment $4C @ $943A: "Oops! I must have forgotten the walls"
+; @votrax fragment id=$4C address=$943A encoding=wow text="Oops! I must have forgotten the walls"
 SPK_Oops_I_Must_Have_Forgotten_The_Walls:
             DB      $1F                 ; encoded SC-01 byte count
             DB      $28,$25,$1F,$3E,$3E,$15,$23,$09
@@ -9847,7 +10852,7 @@ SPK_Oops_I_Must_Have_Forgotten_The_Walls:
             DB      $1D,$26,$2B,$1C,$15,$2A,$02,$0D
             DB      $38,$33,$2D,$3D,$18,$1F,$3E
 
-; Fragment $4D @ $945A: "Where are you going to hide now"
+; @votrax fragment id=$4D address=$945A encoding=wow text="Where are you going to hide now"
 SPK_Where_Are_You_Going_To_Hide_Now:
             DB      $1B                 ; encoded SC-01 byte count
             DB      $83,$2D,$2F,$3A,$15,$2B,$22,$36
@@ -9872,6 +10877,7 @@ SPK_Where_Are_You_Going_To_Hide_Now:
 ; Full resident fragment semantics and all 80 English phrase compositions are
 ; documented in docs/SPEECH_MAP.md.
 ;******************************************************************************
+; @votrax pointers
 English_Speech_Fragment_Pointers:
             DW      SPK_Kill_Worluk_For_Double_Score                                 ; fragment $00: "Kill Worluk for double score"
             DW      SPK_F01_If_Too_Powerful          ; fragment $01: "If you get too powerful, I'll take care of you myself"
@@ -9955,6 +10961,7 @@ English_Speech_Fragment_Pointers:
 
 ; 80 language-independent phrase IDs ($00-$4F). The fragment composition is
 ; intentionally numeric here because fragment IDs are the on-ROM ABI.
+; @votrax phrases
 English_Speech_Phrase_Table:
             DB      $81,$0A              ; phrase $00: 1 fragment ($0A)
             DB      $82,$0B,$04          ; phrase $01: 2 fragments ($0B $04)
@@ -10040,8 +11047,7 @@ English_Speech_Phrase_Table_Padding:
             DB      $00                 ; alignment/padding byte before sprite data
             DB      $ff,$ff,$ff,$ff,$ff
 ;*******************************************************************************
-; GARWOR_1
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 GARWOR_1:
         DB       $00,$00,$00,$03,$C0 ; . . . . . . . . . . . . . . . 3 3 . . .
@@ -10064,8 +11070,7 @@ GARWOR_1:
         DB       $00,$00,$A8,$0A,$00 ; . . . . . . . . 2 2 2 . . . 2 2 . . . .
 
 ;*******************************************************************************
-; GARWOR_2
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 GARWOR_2:
         DB       $00,$0A,$A8,$00,$3C ; . . . . . . 2 2 2 2 2 . . . . . . 3 3 .
@@ -10088,8 +11093,7 @@ GARWOR_2:
         DB       $00,$00,$2A,$00,$00 ; . . . . . . . . . 2 2 2 . . . . . . . .
 
 ;*******************************************************************************
-; GARWOR_3
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 GARWOR_3:
         DB       $00,$02,$AA,$00,$FC ; . . . . . . . 2 2 2 2 2 . . . . 3 3 3 .
@@ -10112,8 +11116,7 @@ GARWOR_3:
         DB       $00,$00,$08,$A0,$00 ; . . . . . . . . . . 2 . 2 2 . . . . . .
 
 ;*******************************************************************************
-; GARWOR_1_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 GARWOR_1_UP:
         DB       $00,$00,$0C,$00,$00 ; . . . . . . . . . . 3 . . . . . . . . .
@@ -10136,8 +11139,7 @@ GARWOR_1_UP:
         DB       $00,$02,$AA,$AA,$F0 ; . . . . . . . 2 2 2 2 2 2 2 2 2 3 3 . .
 
 ;*******************************************************************************
-; GARWOR_2_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 GARWOR_2_UP:
         DB       $00,$00,$00,$0A,$00 ; . . . . . . . . . . . . . . 2 2 . . . .
@@ -10170,8 +11172,7 @@ GARWOR_2_UP:
             DB      $ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff
             DB      $ff,$ff
 ;*******************************************************************************
-; WORRIOR_BLUE_FIRE_1_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_BLUE_FIRE_1_UP:
         DB       $00,$00,$0E,$30,$00 ; . . . . . . . . . . 3 2 . 3 . . . . . .
@@ -10194,8 +11195,7 @@ WORRIOR_BLUE_FIRE_1_UP:
         DB       $00,$00,$55,$54,$30 ; . . . . . . . . 1 1 1 1 1 1 1 . . 3 . .
 
 ;*******************************************************************************
-; WORRIOR_BLUE_FIRE_2_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_BLUE_FIRE_2_UP:
         DB       $00,$00,$00,$0C,$CC ; . . . . . . . . . . . . . . 3 . 3 . 3 .
@@ -10218,8 +11218,7 @@ WORRIOR_BLUE_FIRE_2_UP:
         DB       $00,$00,$55,$50,$30 ; . . . . . . . . 1 1 1 1 1 1 . . . 3 . .
 
 ;*******************************************************************************
-; WORRIOR_BLUE_FIRE_3_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_BLUE_FIRE_3_UP:
         DB       $00,$00,$00,$30,$80 ; . . . . . . . . . . . . . 3 . . 2 . . .
@@ -10242,8 +11241,7 @@ WORRIOR_BLUE_FIRE_3_UP:
         DB       $00,$00,$55,$54,$30 ; . . . . . . . . 1 1 1 1 1 1 1 . . 3 . .
 
 ;*******************************************************************************
-; WORRIOR_BLUE_FIRE_4_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_BLUE_FIRE_4_UP:
         DB       $00,$00,$0E,$30,$00 ; . . . . . . . . . . 3 2 . 3 . . . . . .
@@ -10266,8 +11264,7 @@ WORRIOR_BLUE_FIRE_4_UP:
         DB       $00,$00,$55,$54,$30 ; . . . . . . . . 1 1 1 1 1 1 1 . . 3 . .
 
 ;*******************************************************************************
-; WORRIOR_BLUE_FIRE_1
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_BLUE_FIRE_1:
         DB       $00,$00,$00,$15,$00 ; . . . . . . . . . . . . . 1 1 1 . . . .
@@ -10290,8 +11287,7 @@ WORRIOR_BLUE_FIRE_1:
         DB       $00,$00,$00,$15,$40 ; . . . . . . . . . . . . . 1 1 1 1 . . .
 
 ;*******************************************************************************
-; WORRIOR_BLUE_FIRE_2
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_BLUE_FIRE_2:
         DB       $33,$00,$00,$05,$40 ; . 3 . 3 . . . . . . . . . . 1 1 1 . . .
@@ -10314,8 +11310,7 @@ WORRIOR_BLUE_FIRE_2:
         DB       $00,$00,$01,$55,$00 ; . . . . . . . . . . . 1 1 1 1 1 . . . .
 
 ;*******************************************************************************
-; WORRIOR_BLUE_FIRE_3
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_BLUE_FIRE_3:
         DB       $0C,$08,$00,$05,$40 ; . . 3 . . . 2 . . . . . . . 1 1 1 . . .
@@ -10338,8 +11333,7 @@ WORRIOR_BLUE_FIRE_3:
         DB       $00,$00,$01,$55,$00 ; . . . . . . . . . . . 1 1 1 1 1 . . . .
 
 ;*******************************************************************************
-; WORRIOR_BLUE_FIRE_4
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_BLUE_FIRE_4:
         DB       $00,$00,$00,$15,$00 ; . . . . . . . . . . . . . 1 1 1 . . . .
@@ -10362,8 +11356,7 @@ WORRIOR_BLUE_FIRE_4:
         DB       $00,$00,$00,$15,$40 ; . . . . . . . . . . . . . 1 1 1 1 . . .
 
 ;*******************************************************************************
-; WORRIOR_YELLOW_FIRE_1_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_YELLOW_FIRE_1_UP:
         DB       $00,$00,$0E,$30,$00 ; . . . . . . . . . . 3 2 . 3 . . . . . .
@@ -10386,8 +11379,7 @@ WORRIOR_YELLOW_FIRE_1_UP:
         DB       $00,$00,$AA,$A8,$30 ; . . . . . . . . 2 2 2 2 2 2 2 . . 3 . .
 
 ;*******************************************************************************
-; WORRIOR_YELLOW_FIRE_2_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_YELLOW_FIRE_2_UP:
         DB       $00,$00,$00,$0C,$CC ; . . . . . . . . . . . . . . 3 . 3 . 3 .
@@ -10410,8 +11402,7 @@ WORRIOR_YELLOW_FIRE_2_UP:
         DB       $00,$00,$AA,$A0,$30 ; . . . . . . . . 2 2 2 2 2 2 . . . 3 . .
 
 ;*******************************************************************************
-; WORRIOR_YELLOW_FIRE_3_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_YELLOW_FIRE_3_UP:
         DB       $00,$00,$00,$30,$80 ; . . . . . . . . . . . . . 3 . . 2 . . .
@@ -10434,8 +11425,7 @@ WORRIOR_YELLOW_FIRE_3_UP:
         DB       $00,$00,$AA,$A8,$30 ; . . . . . . . . 2 2 2 2 2 2 2 . . 3 . .
 
 ;*******************************************************************************
-; WORRIOR_YELLOW_FIRE_4_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_YELLOW_FIRE_4_UP:
         DB       $00,$00,$0E,$30,$00 ; . . . . . . . . . . 3 2 . 3 . . . . . .
@@ -10458,8 +11448,7 @@ WORRIOR_YELLOW_FIRE_4_UP:
         DB       $00,$00,$AA,$A8,$30 ; . . . . . . . . 2 2 2 2 2 2 2 . . 3 . .
 
 ;*******************************************************************************
-; WORRIOR_YELLOW_FIRE_1
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_YELLOW_FIRE_1:
         DB       $00,$00,$00,$2A,$00 ; . . . . . . . . . . . . . 2 2 2 . . . .
@@ -10482,8 +11471,7 @@ WORRIOR_YELLOW_FIRE_1:
         DB       $00,$00,$00,$2A,$80 ; . . . . . . . . . . . . . 2 2 2 2 . . .
 
 ;*******************************************************************************
-; WORRIOR_YELLOW_FIRE_2
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_YELLOW_FIRE_2:
         DB       $33,$01,$00,$0A,$80 ; . 3 . 3 . . . 1 . . . . . . 2 2 2 . . .
@@ -10506,8 +11494,7 @@ WORRIOR_YELLOW_FIRE_2:
         DB       $00,$00,$02,$AA,$00 ; . . . . . . . . . . . 2 2 2 2 2 . . . .
 
 ;*******************************************************************************
-; WORRIOR_YELLOW_FIRE_3
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_YELLOW_FIRE_3:
         DB       $04,$08,$00,$0A,$80 ; . . 1 . . . 2 . . . . . . . 2 2 2 . . .
@@ -10530,8 +11517,7 @@ WORRIOR_YELLOW_FIRE_3:
         DB       $00,$00,$02,$AA,$00 ; . . . . . . . . . . . 2 2 2 2 2 . . . .
 
 ;*******************************************************************************
-; WORRIOR_YELLOW_FIRE_4
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORRIOR_YELLOW_FIRE_4:
         DB       $00,$00,$00,$2A,$00 ; . . . . . . . . . . . . . 2 2 2 . . . .
@@ -10554,8 +11540,7 @@ WORRIOR_YELLOW_FIRE_4:
         DB       $00,$00,$00,$2A,$80 ; . . . . . . . . . . . . . 2 2 2 2 . . .
 
 ;*******************************************************************************
-; BURWOR_1_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 BURWOR_1_UP:
         DB       $00,$00,$05,$40,$00 ; . . . . . . . . . . 1 1 1 . . . . . . .
@@ -10578,8 +11563,7 @@ BURWOR_1_UP:
         DB       $10,$05,$00,$05,$00 ; . 1 . . . . 1 1 . . . . . . 1 1 . . . .
 
 ;*******************************************************************************
-; BURWOR_2_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 BURWOR_2_UP:
         DB       $00,$00,$00,$45,$00 ; . . . . . . . . . . . . 1 . 1 1 . . . .
@@ -10602,8 +11586,7 @@ BURWOR_2_UP:
         DB       $10,$00,$00,$05,$44 ; . 1 . . . . . . . . . . . . 1 1 1 . 1 .
 
 ;*******************************************************************************
-; BURWOR_3_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 BURWOR_3_UP:
         DB       $04,$00,$00,$01,$40 ; . . 1 . . . . . . . . . . . . 1 1 . . .
@@ -10626,8 +11609,7 @@ BURWOR_3_UP:
         DB       $04,$00,$00,$00,$10 ; . . 1 . . . . . . . . . . . . . . 1 . .
 
 ;*******************************************************************************
-; BURWOR_1
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 BURWOR_1:
         DB       $00,$00,$00,$00,$40 ; . . . . . . . . . . . . . . . . 1 . . .
@@ -10650,8 +11632,7 @@ BURWOR_1:
         DB       $01,$55,$40,$05,$54 ; . . . 1 1 1 1 1 1 . . . . . 1 1 1 1 1 .
 
 ;*******************************************************************************
-; BURWOR_2
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 BURWOR_2:
         DB       $00,$00,$00,$00,$14 ; . . . . . . . . . . . . . . . . . 1 1 .
@@ -10674,8 +11655,7 @@ BURWOR_2:
         DB       $00,$00,$00,$00,$14 ; . . . . . . . . . . . . . . . . . 1 1 .
 
 ;*******************************************************************************
-; BURWOR_3
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 BURWOR_3:
         DB       $00,$15,$55,$01,$50 ; . . . . . 1 1 1 1 1 1 1 . . . 1 1 1 . .
@@ -10698,8 +11678,7 @@ BURWOR_3:
         DB       $00,$00,$00,$00,$00 ; . . . . . . . . . . . . . . . . . . . .
 
 ;*******************************************************************************
-; BURWOR_FIRE_0_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 BURWOR_FIRE_0_UP:
         DB       $00,$00,$CC,$00,$00 ; . . . . . . . . 3 . 3 . . . . . . . . .
@@ -10722,8 +11701,7 @@ BURWOR_FIRE_0_UP:
         DB       $10,$05,$00,$15,$00 ; . 1 . . . . 1 1 . . . . . 1 1 1 . . . .
 
 ;*******************************************************************************
-; BURWOR_FIRE_1_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 BURWOR_FIRE_1_UP:
         DB       $30,$00,$CC,$00,$00 ; . 3 . . . . . . 3 . 3 . . . . . . . . .
@@ -10746,8 +11724,7 @@ BURWOR_FIRE_1_UP:
         DB       $10,$05,$00,$15,$00 ; . 1 . . . . 1 1 . . . . . 1 1 1 . . . .
 
 ;*******************************************************************************
-; BURWOR_FIRE_2_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 BURWOR_FIRE_2_UP:
         DB       $00,$20,$30,$CC,$00 ; . . . . . 2 . . . 3 . . 3 . 3 . . . . .
@@ -10770,8 +11747,7 @@ BURWOR_FIRE_2_UP:
         DB       $10,$00,$00,$15,$50 ; . 1 . . . . . . . . . . . 1 1 1 1 1 . .
 
 ;*******************************************************************************
-; BURWOR_FIRE_3_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 BURWOR_FIRE_3_UP:
         DB       $00,$00,$00,$C8,$00 ; . . . . . . . . . . . . 3 . 2 . . . . .
@@ -10794,8 +11770,7 @@ BURWOR_FIRE_3_UP:
         DB       $04,$00,$00,$15,$54 ; . . 1 . . . . . . . . . . 1 1 1 1 1 1 .
 
 ;*******************************************************************************
-; BURWOR_FIRE_0
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 BURWOR_FIRE_0:
         DB       $00,$00,$00,$00,$40 ; . . . . . . . . . . . . . . . . 1 . . .
@@ -10818,8 +11793,7 @@ BURWOR_FIRE_0:
         DB       $01,$55,$40,$05,$54 ; . . . 1 1 1 1 1 1 . . . . . 1 1 1 1 1 .
 
 ;*******************************************************************************
-; BURWOR_FIRE_1
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 BURWOR_FIRE_1:
         DB       $00,$00,$00,$01,$00 ; . . . . . . . . . . . . . . . 1 . . . .
@@ -10842,8 +11816,7 @@ BURWOR_FIRE_1:
         DB       $31,$55,$40,$05,$54 ; . 3 . 1 1 1 1 1 1 . . . . . 1 1 1 1 1 .
 
 ;*******************************************************************************
-; BURWOR_FIRE_2
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 BURWOR_FIRE_2:
         DB       $00,$01,$55,$40,$10 ; . . . . . . . 1 1 1 1 1 1 . . . . 1 . .
@@ -10866,8 +11839,7 @@ BURWOR_FIRE_2:
         DB       $00,$0C,$00,$00,$14 ; . . . . . . 3 . . . . . . . . . . 1 1 .
 
 ;*******************************************************************************
-; BURWOR_FIRE_3
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 BURWOR_FIRE_3:
         DB       $00,$00,$55,$50,$04 ; . . . . . . . . 1 1 1 1 1 1 . . . . 1 .
@@ -10890,8 +11862,7 @@ BURWOR_FIRE_3:
         DB       $00,$00,$30,$00,$00 ; . . . . . . . . . 3 . . . . . . . . . .
 
 ;*******************************************************************************
-; WORLUK_1_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORLUK_1_UP:
         DB       $00,$00,$00,$1A,$A0 ; . . . . . . . . . . . . . 1 2 2 2 2 . .
@@ -10914,8 +11885,7 @@ WORLUK_1_UP:
         DB       $00,$00,$15,$5A,$A8 ; . . . . . . . . . 1 1 1 1 1 2 2 2 2 2 .
 
 ;*******************************************************************************
-; WORLUK_2_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORLUK_2_UP:
         DB       $00,$00,$2A,$A4,$00 ; . . . . . . . . . 2 2 2 2 2 1 . . . . .
@@ -10938,8 +11908,7 @@ WORLUK_2_UP:
         DB       $00,$00,$2A,$68,$00 ; . . . . . . . . . 2 2 2 1 2 2 . . . . .
 
 ;*******************************************************************************
-; WORLUK_3_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORLUK_3_UP:
         DB       $02,$A8,$04,$00,$00 ; . . . 2 2 2 2 . . . 1 . . . . . . . . .
@@ -10962,8 +11931,7 @@ WORLUK_3_UP:
         DB       $02,$AA,$84,$00,$00 ; . . . 2 2 2 2 2 2 . 1 . . . . . . . . .
 
 ;*******************************************************************************
-; WORLUK_1
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORLUK_1:
         DB       $00,$05,$00,$14,$28 ; . . . . . . 1 1 . . . . . 1 1 . . 2 2 .
@@ -10986,8 +11954,7 @@ WORLUK_1:
         DB       $01,$50,$00,$01,$50 ; . . . 1 1 1 . . . . . . . . . 1 1 1 . .
 
 ;*******************************************************************************
-; WORLUK_2
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORLUK_2:
         DB       $00,$01,$00,$40,$00 ; . . . . . . . 1 . . . . 1 . . . . . . .
@@ -11010,8 +11977,7 @@ WORLUK_2:
         DB       $00,$54,$00,$01,$50 ; . . . . 1 1 1 . . . . . . . . 1 1 1 . .
 
 ;*******************************************************************************
-; WORLUK_3
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WORLUK_3:
         DB       $00,$00,$00,$00,$00 ; . . . . . . . . . . . . . . . . . . . .
@@ -11034,8 +12000,7 @@ WORLUK_3:
         DB       $00,$15,$40,$55,$00 ; . . . . . 1 1 1 1 . . . 1 1 1 1 . . . .
 
 ;*******************************************************************************
-; WIZARD_1_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WIZARD_1_UP:
         DB       $00,$00,$30,$00,$00 ; . . . . . . . . . 3 . . . . . . . . . .
@@ -11058,8 +12023,7 @@ WIZARD_1_UP:
         DB       $00,$00,$3D,$00,$00 ; . . . . . . . . . 3 3 1 . . . . . . . .
 
 ;*******************************************************************************
-; WIZARD_2_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WIZARD_2_UP:
         DB       $00,$00,$00,$00,$00 ; . . . . . . . . . . . . . . . . . . . .
@@ -11082,8 +12046,7 @@ WIZARD_2_UP:
         DB       $00,$00,$00,$00,$00 ; . . . . . . . . . . . . . . . . . . . .
 
 ;*******************************************************************************
-; WIZARD_3_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WIZARD_3_UP:
         DB       $00,$00,$00,$00,$00 ; . . . . . . . . . . . . . . . . . . . .
@@ -11106,8 +12069,7 @@ WIZARD_3_UP:
         DB       $00,$00,$00,$00,$00 ; . . . . . . . . . . . . . . . . . . . .
 
 ;*******************************************************************************
-; WIZARD_4_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WIZARD_4_UP:
         DB       $00,$00,$00,$00,$00 ; . . . . . . . . . . . . . . . . . . . .
@@ -11130,8 +12092,7 @@ WIZARD_4_UP:
         DB       $00,$00,$00,$00,$00 ; . . . . . . . . . . . . . . . . . . . .
 
 ;*******************************************************************************
-; WIZARD_1
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WIZARD_1:
         DB       $00,$00,$15,$40,$00 ; . . . . . . . . . 1 1 1 1 . . . . . . .
@@ -11154,8 +12115,7 @@ WIZARD_1:
         DB       $00,$05,$55,$55,$50 ; . . . . . . 1 1 1 1 1 1 1 1 1 1 1 1 . .
 
 ;*******************************************************************************
-; WIZARD_2
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WIZARD_2:
         DB       $00,$05,$50,$00,$00 ; . . . . . . 1 1 1 1 . . . . . . . . . .
@@ -11178,8 +12138,7 @@ WIZARD_2:
         DB       $00,$05,$54,$00,$00 ; . . . . . . 1 1 1 1 1 . . . . . . . . .
 
 ;*******************************************************************************
-; WIZARD_3
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WIZARD_3:
         DB       $00,$00,$15,$00,$00 ; . . . . . . . . . 1 1 1 . . . . . . . .
@@ -11202,8 +12161,7 @@ WIZARD_3:
         DB       $00,$05,$55,$50,$00 ; . . . . . . 1 1 1 1 1 1 1 1 . . . . . .
 
 ;*******************************************************************************
-; WIZARD_4
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WIZARD_4:
         DB       $00,$01,$54,$00,$00 ; . . . . . . . 1 1 1 1 . . . . . . . . .
@@ -11226,8 +12184,7 @@ WIZARD_4:
         DB       $00,$00,$15,$50,$00 ; . . . . . . . . . 1 1 1 1 1 . . . . . .
 
 ;*******************************************************************************
-; WIZARD_1_FIRE_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WIZARD_1_FIRE_UP:
         DB       $00,$00,$00,$03,$00 ; . . . . . . . . . . . . . . . 3 . . . .
@@ -11250,8 +12207,7 @@ WIZARD_1_FIRE_UP:
         DB       $00,$00,$00,$5C,$00 ; . . . . . . . . . . . . 1 1 3 . . . . .
 
 ;*******************************************************************************
-; WIZARD_2_FIRE_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WIZARD_2_FIRE_UP:
         DB       $00,$00,$00,$0C,$00 ; . . . . . . . . . . . . . . 3 . . . . .
@@ -11274,8 +12230,7 @@ WIZARD_2_FIRE_UP:
         DB       $00,$00,$0F,$00,$00 ; . . . . . . . . . . 3 3 . . . . . . . .
 
 ;*******************************************************************************
-; WIZARD_3_FIRE_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WIZARD_3_FIRE_UP:
         DB       $00,$00,$00,$22,$00 ; . . . . . . . . . . . . . 2 . 2 . . . .
@@ -11298,8 +12253,7 @@ WIZARD_3_FIRE_UP:
         DB       $10,$00,$00,$00,$40 ; . 1 . . . . . . . . . . . . . . 1 . . .
 
 ;*******************************************************************************
-; WIZARD_1_FIRE
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WIZARD_1_FIRE:
         DB       $00,$00,$15,$40,$00 ; . . . . . . . . . 1 1 1 1 . . . . . . .
@@ -11322,8 +12276,7 @@ WIZARD_1_FIRE:
         DB       $01,$55,$55,$55,$00 ; . . . 1 1 1 1 1 1 1 1 1 1 1 1 1 . . . .
 
 ;*******************************************************************************
-; WIZARD_2_FIRE
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WIZARD_2_FIRE:
         DB       $00,$00,$01,$50,$00 ; . . . . . . . . . . . 1 1 1 . . . . . .
@@ -11346,8 +12299,7 @@ WIZARD_2_FIRE:
         DB       $00,$55,$55,$55,$00 ; . . . . 1 1 1 1 1 1 1 1 1 1 1 1 . . . .
 
 ;*******************************************************************************
-; WIZARD_3_FIRE
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 WIZARD_3_FIRE:
         DB       $00,$00,$00,$15,$40 ; . . . . . . . . . . . . . 1 1 1 1 . . .
@@ -11370,8 +12322,7 @@ WIZARD_3_FIRE:
         DB       $00,$05,$55,$55,$54 ; . . . . . . 1 1 1 1 1 1 1 1 1 1 1 1 1 .
 
 ;*******************************************************************************
-; GARWOR_FIRE_0_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 GARWOR_FIRE_0_UP:
         DB       $00,$00,$08,$10,$00 ; . . . . . . . . . . 2 . . 1 . . . . . .
@@ -11394,8 +12345,7 @@ GARWOR_FIRE_0_UP:
         DB       $00,$02,$A0,$AA,$F0 ; . . . . . . . 2 2 2 . . 2 2 2 2 3 3 . .
 
 ;*******************************************************************************
-; GARWOR_FIRE_1_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 GARWOR_FIRE_1_UP:
         DB       $00,$00,$2E,$4C,$00 ; . . . . . . . . . 2 3 2 1 . 3 . . . . .
@@ -11418,8 +12368,7 @@ GARWOR_FIRE_1_UP:
         DB       $0A,$0A,$AA,$80,$00 ; . . 2 2 . . 2 2 2 2 2 2 2 . . . . . . .
 
 ;*******************************************************************************
-; GARWOR_FIRE_2_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 GARWOR_FIRE_2_UP:
         DB       $00,$00,$E2,$58,$C0 ; . . . . . . . . 3 2 . 2 1 1 2 . 3 . . .
@@ -11442,8 +12391,7 @@ GARWOR_FIRE_2_UP:
         DB       $0A,$0A,$AA,$80,$0C ; . . 2 2 . . 2 2 2 2 2 2 2 . . . . . 3 .
 
 ;*******************************************************************************
-; GARWOR_FIRE_3_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 GARWOR_FIRE_3_UP:
         DB       $00,$00,$C8,$04,$30 ; . . . . . . . . 3 . 2 . . . 1 . . 3 . .
@@ -11466,8 +12414,7 @@ GARWOR_FIRE_3_UP:
         DB       $00,$02,$AA,$AA,$F0 ; . . . . . . . 2 2 2 2 2 2 2 2 2 3 3 . .
 
 ;*******************************************************************************
-; GARWOR_FIRE_0
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 GARWOR_FIRE_0:
         DB       $00,$00,$00,$03,$C0 ; . . . . . . . . . . . . . . . 3 3 . . .
@@ -11490,8 +12437,7 @@ GARWOR_FIRE_0:
         DB       $00,$00,$2A,$02,$80 ; . . . . . . . . . 2 2 2 . . . 2 2 . . .
 
 ;*******************************************************************************
-; GARWOR_FIRE_1
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 GARWOR_FIRE_1:
         DB       $00,$00,$AA,$80,$C0 ; . . . . . . . . 2 2 2 2 2 . . . 3 . . .
@@ -11514,8 +12460,7 @@ GARWOR_FIRE_1:
         DB       $00,$00,$02,$A0,$00 ; . . . . . . . . . . . 2 2 2 . . . . . .
 
 ;*******************************************************************************
-; GARWOR_FIRE_2
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 GARWOR_FIRE_2:
         DB       $00,$00,$AA,$80,$FC ; . . . . . . . . 2 2 2 2 2 . . . 3 3 3 .
@@ -11538,8 +12483,7 @@ GARWOR_FIRE_2:
         DB       $00,$00,$02,$A0,$00 ; . . . . . . . . . . . 2 2 2 . . . . . .
 
 ;*******************************************************************************
-; GARWOR_FIRE_3
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 GARWOR_FIRE_3:
         DB       $00,$00,$AA,$83,$C0 ; . . . . . . . . 2 2 2 2 2 . . 3 3 . . .
@@ -11562,8 +12506,7 @@ GARWOR_FIRE_3:
         DB       $00,$00,$08,$A0,$00 ; . . . . . . . . . . 2 . 2 2 . . . . . .
 
 ;*******************************************************************************
-; THORWOR_FIRE_0_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 THORWOR_FIRE_0_UP:
         DB       $00,$00,$C0,$C0,$00 ; . . . . . . . . 3 . . . 3 . . . . . . .
@@ -11586,8 +12529,7 @@ THORWOR_FIRE_0_UP:
         DB       $00,$00,$3F,$F0,$3C ; . . . . . . . . . 3 3 3 3 3 . . . 3 3 .
 
 ;*******************************************************************************
-; THORWOR_FIRE_1_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 THORWOR_FIRE_1_UP:
         DB       $00,$00,$30,$A0,$00 ; . . . . . . . . . 3 . . 2 2 . . . . . .
@@ -11610,8 +12552,7 @@ THORWOR_FIRE_1_UP:
         DB       $1F,$03,$FC,$00,$00 ; . 1 3 3 . . . 3 3 3 3 . . . . . . . . .
 
 ;*******************************************************************************
-; THORWOR_FIRE_2_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 THORWOR_FIRE_2_UP:
         DB       $00,$00,$30,$20,$00 ; . . . . . . . . . 3 . . . 2 . . . . . .
@@ -11634,8 +12575,7 @@ THORWOR_FIRE_2_UP:
         DB       $00,$03,$F0,$00,$F0 ; . . . . . . . 3 3 3 . . . . . . 3 3 . .
 
 ;*******************************************************************************
-; THORWOR_FIRE_3_UP
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 THORWOR_FIRE_3_UP:
         DB       $00,$00,$30,$28,$00 ; . . . . . . . . . 3 . . . 2 2 . . . . .
@@ -11658,8 +12598,7 @@ THORWOR_FIRE_3_UP:
         DB       $1F,$03,$FF,$C3,$FF ; . 1 3 3 . . . 3 3 3 3 3 3 . . 3 3 3 3 3
 
 ;*******************************************************************************
-; THORWOR_FIRE_0
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 THORWOR_FIRE_0:
         DB       $00,$00,$0A,$80,$0C ; . . . . . . . . . . 2 2 2 . . . . . 3 .
@@ -11682,8 +12621,7 @@ THORWOR_FIRE_0:
         DB       $00,$00,$14,$51,$40 ; . . . . . . . . . 1 1 . 1 1 . 1 1 . . .
 
 ;*******************************************************************************
-; THORWOR_FIRE_1
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 THORWOR_FIRE_1:
         DB       $00,$00,$00,$A0,$30 ; . . . . . . . . . . . . 2 2 . . . 3 . .
@@ -11706,8 +12644,7 @@ THORWOR_FIRE_1:
         DB       $00,$00,$01,$45,$14 ; . . . . . . . . . . . 1 1 . 1 1 . 1 1 .
 
 ;*******************************************************************************
-; THORWOR_FIRE_2
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 THORWOR_FIRE_2:
         DB       $00,$00,$00,$A0,$30 ; . . . . . . . . . . . . 2 2 . . . 3 . .
@@ -11730,8 +12667,7 @@ THORWOR_FIRE_2:
         DB       $00,$00,$05,$14,$50 ; . . . . . . . . . . 1 1 . 1 1 . 1 1 . .
 
 ;*******************************************************************************
-; THORWOR_FIRE_3
-; 5 bytes/row = 20 pixels wide, 18 rows
+; @sprite bpp=2 bytesPerRow=5 rows=18 header=none
 ;*******************************************************************************
 THORWOR_FIRE_3:
         DB       $00,$00,$00,$80,$FC ; . . . . . . . . . . . . 2 . . . 3 3 3 .

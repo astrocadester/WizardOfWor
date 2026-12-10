@@ -238,9 +238,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
     "    if (-not (Test-Path $romPath)) { throw ('Program ROM missing before zip phase: ' + $romName) };" ^
     "    $filesToZip.Add((Get-Item $romPath).FullName);" ^
     "};" ^
-    "$speechRom = 'roms\sc01.bin';" ^
-    "if (-not (Test-Path $speechRom)) { $speechRom = 'roms\original\sc01.bin' };" ^
-    "if (Test-Path $speechRom) { $filesToZip.Add((Get-Item $speechRom).FullName); Write-Host '  -> Including Votrax speech ROM (sc01.bin)' };" ^
+    "$speechRom = 'roms\original\sc01.bin';" ^
+    "if (Test-Path $speechRom) { $filesToZip.Add((Get-Item $speechRom).FullName); Write-Host '  -> Including Votrax speech ROM (roms\original\sc01.bin)' } else { Write-Host '  -> Optional speech ROM not found: roms\original\sc01.bin; sc01.bin will not be included.' };" ^
     "if ('%BUILD_GERMAN%' -eq 'true') {" ^
     "    $germanRom = 'roms\german.x11';" ^
     "    if (Test-Path $germanRom) { $filesToZip.Add((Get-Item $germanRom).FullName); Write-Host '  -> Including German language ROM (german.x11)' } else { throw 'German ROM file was missing before zip phase.' }" ^
