@@ -1,0 +1,38 @@
+# Wizard of Wor Game-Command Interpreter
+
+The foreground program is organized as native Z80 handlers and threaded command streams. The interpreter selects attract or gameplay, reads handler addresses and inline operands, and supports nested streams using the Z80 hardware stack. Graphics, input, interrupts, diagnostics and board control are implemented in native routines; sound and speech have their own stream-processing engines.
+
+## Execution Model
+
+1. At `$0070`, the game selects an **IY-based command stream**: `LD IY,$0F70` for attract (`FD 21 70 0F`), or `LD IY,$10FD` for gameplay (`FD 21 FD 10`).
+2. At `$007E`, the dispatcher forms a **native Z80 return-chain**, starting with:
+   ```text
+   $007E: 21 7E 00     LD HL,$007E
+   $0081: E5           PUSH HL
+   $0082: CD 75 08     CALL $0875  ; fetch native handler pointer from (IY)
+   $0085: E5           PUSH HL
+   $0086: DB 10        IN A,($10) ; service switch check follows
+   $008A: C0           RET NZ     ; transfer to selected native handler
+   ```
+   The dispatcher pushes its own return address and then the handler address. Returning from the handler resumes the dispatcher. Diagnostic mode has an alternate exit.
+3. At `$0875`, `FD 6E 00 FD 23 FD 66 00 FD 23 C9` loads a **little-endian 16-bit address from (IY)** into HL, increments IY by two, and returns. `$087F` fetches a byte; `$0886` fetches a word into DE. These routines consume handler-specific inline parameters.
+4. At `$08A0`, `E1 CD 86 08 FD E5 D5 FD E1 E9` implements **nested streams** by saving the parent IY, fetching a new stream address, moving it into IY and resuming the dispatcher continuation; `$08AA` restores the parent stream.
+5. The attract stream begins at `$0F70` with `07 08`, a native-handler pointer to `$0807`; the gameplay stream begins at `$10FD` with `2B 08`, a pointer to `$082B`. Following bytes mix other native handler addresses and immediate arguments, so blindly decoding every pair as a pointer is invalid.
+
+These addresses and instruction sequences were checked against **the supplied ROM bytes** and the checked-in `src/wow_disassembly.asm`. The source's `dispatch`, `Stream_Fetch_Word_HL`, `Stream_Fetch_Byte_A`, `Enter_Nested_Command_Stream`, `Leave_Nested_Command_Stream`, `ATTRACT_COMMAND_STREAM` and `GAME_COMMAND_STREAM` labels agree with the binary.
+
+## DNA Software Lineage
+
+The IY stream pointer, native handler addresses and hardware-stack continuations form the game's own command ABI. This differs from the recovered TERSE execution conventions in Sea Wolf II, Gorf and Robby Roto. The original ROMs support this classification: the reset-vector region at `$0008` contains `3E 2C` (`LD A,$2C`), and the high-ROM entry table at `$8000` exposes native sound and speech service routines. The [ROM inventory](ROM-ARCHIVE-INVENTORY.md) records the expanded dictionary scan.
+
+Bob Ogdon recalled working on the arcade game and adapting it to the home system in his [Atari Archive interview](https://www.atariarchive.org/an-interview-with-bob-ogdon/). Tom McHugh also recalled programming the arcade game and its variations in his [2018 interview](https://thehistoryofhowweplay.wordpress.com/2018/04/03/interview-tom-mchugh/). These accounts establish their involvement, but do not identify who designed the command interpreter or establish the original development toolchain. The runtime classification is based on the surviving ROMs and reconstructed source.
+
+## Further Analysis
+
+Complete the command vocabulary and decode the attract and gameplay streams with handler-specific operand widths. Compare the resulting execution contract with the recovered DNA TERSE interpreters. The present analysis is static and source-correlated; a full reachability analysis and runtime trace remain future work.
+
+## Related Documentation
+
+- [ROM Archive Inventory](ROM-ARCHIVE-INVENTORY.md)
+- [Sound Map](SOUND_MAP.md)
+- [Speech Map](SPEECH_MAP.md)

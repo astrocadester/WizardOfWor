@@ -20,10 +20,11 @@ and pattern board, two Astrocade custom I/O chips with programmable sound
 generators, and a Votrax SC-01 speech synthesizer. An optional 4 KB X11 ROM
 supplies alternate text, coinage, font, and speech-table data for foreign sets.
 
-The game is native Z80. Its foreground flow is organized as a game-specific
-threaded command stream whose entries select ordinary Z80 handlers and their
-inline operands. Interrupt handlers, graphics, sound, speech, input, service
-tests, and board control are also implemented in native Z80.
+Wizard of Wor stands out among DNA's known Z80-based commercial arcade games
+as the only one not identified as a TERSE game. Instead, the game Bob Ogdon
+worked on uses a game-specific threaded command interpreter to control the
+attract mode and gameplay sequences. See the [interpreter analysis](docs/INTERPRETER.md)
+for how it works.
 
 ## Credits
 
@@ -133,6 +134,13 @@ guesses as settled behavior.
 
 - **`build.bat`**  
   Windows assembly, seven-ROM splitting, and packaging workflow.
+
+- **`docs/INTERPRETER.md`**  
+  Game-command dispatcher, inline parameters, nested streams, and DNA software
+  lineage.
+
+- **`docs/ROM-ARCHIVE-INVENTORY.md`**  
+  Original ROM identities, archive checksums, and preservation findings.
 
 - **`docs/SOUND_MAP.md`**  
   Dual Astrocade sound hardware, engine records, bytecode, requests, and event
@@ -505,6 +513,8 @@ behavior, or emulator traces.
 ### Original game and project documentation
 
 - [`docs/Wizard_of_Wor_ROM_and_Memory_Map.pdf`](docs/Wizard_of_Wor_ROM_and_Memory_Map.pdf) — repository ROM and board memory-map reference
+- [Bob Ogdon interview](https://www.atariarchive.org/an-interview-with-bob-ogdon/) — arcade and home game development recollections
+- [Tom McHugh interview](https://thehistoryofhowweplay.wordpress.com/2018/04/03/interview-tom-mchugh/) — game programming and design recollections
 - [Wizard of Wor](https://en.wikipedia.org/wiki/Wizard_of_Wor) — release history, credited designers, and gameplay overview
 
 ### Emulator source
