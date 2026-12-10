@@ -1367,6 +1367,8 @@ L07B6:      pop     hl
 ;
 ;*********************************************************
 ;
+; Operands: source word, count byte, destination word, attribute byte.
+Stream_Print_Text_At_Address:
             call    Stream_Fetch_Word_HL
             call    Stream_Fetch_Byte_B
             call    Stream_Fetch_Word_DE
@@ -1432,6 +1434,8 @@ L080F:      call    Stream_Fetch_Word_HL
             ld      (hl),d
             ret
 ;
+; Operands: immediate byte, test address, stream target. Branch on inequality.
+Stream_Jump_If_Byte_Not_Equal:
             call    Stream_Fetch_Byte_A_Then_Word_HL
             call    Stream_Fetch_Word_DE
             cp      (hl)
@@ -1620,6 +1624,8 @@ Leave_Nested_Command_Stream:
 ;
 ;************************************************************************
 ;
+; Operands: character count, pixel value, source text word, two destination words.
+Stream_Draw_Enlarged_Text:
             call    Stream_Fetch_Byte_C
             call    Stream_Fetch_Byte_A
             ex      af,af'
@@ -2903,183 +2909,824 @@ Attract_Stream_10E6:
             DW      $0000
             DW      $D31D
 GAME_COMMAND_STREAM:
-            DB      $2B,$08,$D9
-            DB      $D1,$CD,$12,$75,$16,$84,$16,$A3
-            DB      $16,$E0,$08,$09,$AA,$61,$32,$C4
-            DB      $52,$FB,$6C,$07,$08,$01,$49,$D3
-            DB      $20,$08,$50,$D3,$2B,$11,$81,$07
-            DB      $14,$64,$2D,$5B,$30,$E4,$07,$14
-            DB      $91,$9A,$08,$EC,$16,$01,$4F,$08
-            DB      $78,$61,$1F,$E0,$08,$02,$AA,$C3
-            DB      $32,$80,$62,$3F,$5D,$4F,$08,$3C
-            DB      $61,$1F,$BC,$16,$61,$1F,$AE,$08
-            DB      $20,$08,$51,$D3,$74,$11,$07,$08
-            DB      $01,$EC,$D1,$EC,$16,$02,$E0,$08
-            DB      $06,$55,$C5,$32,$10,$40,$AF,$7F
-            DB      $E0,$08,$05,$AA,$43,$31,$14,$4F
-            DB      $AB,$70,$E0,$08,$07,$FF,$F1,$32
-            DB      $0C,$5E,$B3,$61,$42,$16,$20,$08
-            DB      $CA,$D1,$87,$11,$E4,$07,$09,$90
-            DB      $32,$0C,$07,$08,$01,$EC,$D1,$20
-            DB      $08,$EC,$D1,$AE,$11,$C7,$16,$2B
-            DB      $08,$18,$D3,$A3,$11,$4F,$08,$3C
-            DB      $61,$1F,$52,$17,$20,$07,$4F,$08
-            DB      $B4,$61,$1F,$4F,$08,$78,$61,$1F
-            DB      $BC,$16,$61,$1F,$AE,$08,$79,$1A
-            DB      $2F,$18,$A0,$08,$3D,$13,$07,$08
-            DB      $80,$41,$D2,$07,$08,$07,$45,$D0
-            DB      $36,$08,$00,$50,$D3,$E4,$11,$36
-            DB      $08,$01,$50,$D3,$DC,$11,$52,$17
-            DB      $48,$07,$E4,$07,$16,$91,$9A,$0C
-            DB      $68,$08,$12,$12,$52,$17,$40,$07
-            DB      $68,$08,$F8,$11,$52,$17,$10,$0F
-            DB      $2B,$08,$18,$D3,$F8,$11,$E4,$07
-            DB      $15,$91,$9A,$0C,$68,$08,$12,$12
-            DB      $A0,$08,$0F,$16,$1F,$17,$16,$08
-            DB      $01,$02,$D3,$12,$12,$81,$07,$14
-            DB      $64,$2D,$5B,$30,$E4,$07,$10,$91
-            DB      $9A,$0C,$61,$1F,$4F,$08,$1E,$61
-            DB      $1F,$68,$08,$FD,$10,$2B,$08,$F1
-            DB      $D1,$25,$12,$50,$1F,$2B,$08,$F2
-            DB      $D1,$2D,$12,$24,$1F,$C5,$17,$2B
-            DB      $08,$F1,$D1,$37,$12,$50,$1F,$2B
-            DB      $08,$F2,$D1,$3F,$12,$24,$1F,$81
-            DB      $07,$14,$64,$2D,$5B,$30,$CA,$07
-            DB      $0B,$33,$06,$72,$2D,$4D,$30,$08
-            DB      $61,$1F,$20,$08,$D8,$D1,$9D,$12
-            DB      $81,$07,$14,$64,$2D,$5B,$30,$E4
-            DB      $07,$11,$91,$9A,$08,$4F,$08,$0A
-            DB      $61,$1F,$2B,$08,$C6,$D1,$79,$12
-            DB      $4F,$08,$78,$61,$1F,$68,$08,$FD
-            DB      $10,$CA,$07,$11,$33,$0D,$6C,$2D
-            DB      $53,$30,$0C,$20,$08,$03,$D3,$FD
-            DB      $10,$61,$1F
-; $128B selects the Worluk result palette path using Special_Actor_Color_State.
-; A kill falls through to $1291, writes $20 to the foreground flash countdown,
-; then $1296 starts a five-second Timer Group 1 delay.  The resumed kill path
-; reaches $12A7 and writes $20 to the background-cycle countdown at $D1BB.
-; A Worluk escape branches to $12B0, skipping the foreground flash and seeding
-; the same $D1BB background cycle immediately.
-            DW      Stream_Jump_If_Nonzero
+; $10FD-$161D: gameplay and shared nested command streams.
+; Handler-specific inline operands follow each native address.
+; Gameplay entry and dungeon presentation
+            DW      Stream_Jump_If_Nonzero ; $10FD
+            DW      $D1D9
+            DW      Game_Stream_12CD
+            DW      $1675 ; $1103
+            DW      Save_Persistent_Game_State ; $1105
+            DW      $16A3 ; $1107
+            DW      Stream_Draw_Enlarged_Text ; $1109
+            DB      $09
+            DB      $AA
+            DW      $3261
+            DW      $52C4
+            DW      $6CFB
+            DW      Stream_Write_Byte ; $1113
+            DB      $01
+            DW      $D349
+            DW      Stream_Jump_If_Zero ; $1118
+            DW      Dungeon_Class
+            DW      Game_Stream_112B
+            DW      Stream_Print_Buffer_With_Orientation ; $111E
+            DB      $14
+            DW      $2D64
+            DW      $305B
+            DW      Stream_Print_Localized_Row ; $1125
+            DB      $14
+            DB      $91
+            DB      $9A
+            DB      $08
+Game_Stream_112B:
+            DW      Fetch_Sound_Request_From_Stream ; $112B
+            DB      $01
+            DW      Stream_Start_Timer_Group_2 ; $112E
+            DB      $78
+            DW      $1F61 ; $1131
+            DW      Stream_Draw_Enlarged_Text ; $1133
+            DB      $02
+            DB      $AA
+            DW      $32C3
+            DW      $6280
+            DW      $5D3F
+            DW      Stream_Start_Timer_Group_2 ; $113D
+            DB      $3C
+            DW      $1F61 ; $1140
+            DW      Start_Foreground_Palette_Fade_Out ; $1142
+            DW      $1F61 ; $1144
+            DW      Sys_Init ; $1146
+            DW      Stream_Jump_If_Zero ; $1148
+            DW      $D351
+            DW      Game_Stream_1174
+            DW      Stream_Write_Byte ; $114E
+            DB      $01
+            DW      $D1EC
+            DW      Fetch_Sound_Request_From_Stream ; $1153
+            DB      $02
+            DW      Stream_Draw_Enlarged_Text ; $1156
+            DB      $06
+            DB      $55
+            DW      $32C5
+            DW      $4010
+            DW      $7FAF
+            DW      Stream_Draw_Enlarged_Text ; $1160
+            DB      $05
+            DB      $AA
+            DW      $3143
+            DW      $4F14
+            DW      $70AB
+            DW      Stream_Draw_Enlarged_Text ; $116A
+            DB      $07
+            DB      $FF
+            DW      $32F1
+            DW      $5E0C
+            DW      $61B3
+Game_Stream_1174:
+            DW      $1642 ; $1174
+            DW      Stream_Jump_If_Zero ; $1176
+            DW      $D1CA
+            DW      Game_Stream_1187
+            DW      Stream_Print_Localized_Row ; $117C
+            DB      $09
+            DB      $90
+            DB      $32
+            DB      $0C
+            DW      Stream_Write_Byte ; $1182
+            DB      $01
+            DW      $D1EC
+Game_Stream_1187:
+            DW      Stream_Jump_If_Zero ; $1187
+            DW      $D1EC
+            DW      Game_Stream_11AE
+            DW      Start_Foreground_Palette_Fade_In ; $118D
+            DW      Stream_Jump_If_Nonzero ; $118F
+            DW      Maze_Index
+            DW      Game_Stream_11A3
+            DW      Stream_Start_Timer_Group_2 ; $1195
+            DB      $3C
+            DW      $1F61 ; $1198
+            DW      Stream_Request_Randomized_Speech ; $119A
+            DB      $20
+            DB      $07
+            DW      Stream_Start_Timer_Group_2 ; $119E
+            DB      $B4
+            DW      $1F61 ; $11A1
+Game_Stream_11A3:
+            DW      Stream_Start_Timer_Group_2 ; $11A3
+            DB      $78
+            DW      $1F61 ; $11A6
+            DW      Start_Foreground_Palette_Fade_Out ; $11A8
+            DW      $1F61 ; $11AA
+            DW      Sys_Init ; $11AC
+Game_Stream_11AE:
+            DW      $1A79 ; $11AE
+            DW      $182F ; $11B0
+            DW      Enter_Nested_Command_Stream ; $11B2
+            DW      Game_Stream_133D
+            DW      Stream_Write_Byte ; $11B6
+            DB      $80
+            DW      Sound_Request_2
+            DW      Stream_Write_Byte ; $11BB
+            DB      $07
+            DW      $D045
+            DW      Stream_Jump_If_Immediate_GE_Byte ; $11C0
+            DB      $00
+            DW      Dungeon_Class
+            DW      Game_Stream_11E4
+            DW      Stream_Jump_If_Immediate_GE_Byte ; $11C7
+            DB      $01
+            DW      Dungeon_Class
+            DW      Game_Stream_11DC
+            DW      Stream_Request_Randomized_Speech ; $11CE
+            DB      $48
+            DB      $07
+            DW      Stream_Print_Localized_Row ; $11D2
+            DB      $16
+            DB      $91
+            DB      $9A
+            DB      $0C
+            DW      Stream_Jump ; $11D8
+            DW      Game_Stream_1212
+Game_Stream_11DC:
+            DW      Stream_Request_Randomized_Speech ; $11DC
+            DB      $40
+            DB      $07
+            DW      Stream_Jump ; $11E0
+            DW      Game_Stream_11F8
+Game_Stream_11E4:
+            DW      Stream_Request_Randomized_Speech ; $11E4
+            DB      $10
+            DB      $0F
+            DW      Stream_Jump_If_Nonzero ; $11E8
+            DW      Maze_Index
+            DW      Game_Stream_11F8
+            DW      Stream_Print_Localized_Row ; $11EE
+            DB      $15
+            DB      $91
+            DB      $9A
+            DB      $0C
+            DW      Stream_Jump ; $11F4
+            DW      Game_Stream_1212
+Game_Stream_11F8:
+            DW      Enter_Nested_Command_Stream ; $11F8
+            DW      Game_Stream_160F
+            DW      $171F ; $11FC
+            DW      Stream_Jump_If_Byte_Not_Equal ; $11FE
+            DB      $01
+            DW      Dungeon_Number
+            DW      Game_Stream_1212
+            DW      Stream_Print_Buffer_With_Orientation ; $1205
+            DB      $14
+            DW      $2D64
+            DW      $305B
+            DW      Stream_Print_Localized_Row ; $120C
+            DB      $10
+            DB      $91
+            DB      $9A
+            DB      $0C
+Game_Stream_1212:
+            DW      $1F61 ; $1212
+            DW      Stream_Start_Timer_Group_2 ; $1214
+            DB      $1E
+            DW      $1F61 ; $1217
+            DW      Stream_Jump ; $1219
+            DW      GAME_COMMAND_STREAM
+            DW      Stream_Jump_If_Nonzero ; $121D
+            DW      $D1F1
+            DW      Game_Stream_1225
+            DW      $1F50 ; $1223
+Game_Stream_1225:
+            DW      Stream_Jump_If_Nonzero ; $1225
+            DW      $D1F2
+            DW      Game_Stream_122D
+            DW      $1F24 ; $122B
+Game_Stream_122D:
+            DW      Draw_Maze_From_Expanded_Cells ; $122D
+            DW      Stream_Jump_If_Nonzero ; $122F
+            DW      $D1F1
+            DW      Game_Stream_1237
+            DW      $1F50 ; $1235
+Game_Stream_1237:
+            DW      Stream_Jump_If_Nonzero ; $1237
+            DW      $D1F2
+            DW      Game_Stream_123F
+            DW      $1F24 ; $123D
+Game_Stream_123F:
+            DW      Stream_Print_Buffer_With_Orientation ; $123F
+            DB      $14
+            DW      $2D64
+            DW      $305B
+            DW      Stream_Print_Explicit_Text ; $1246
+            DW      $330B
+            DB      $06
+            DW      $2D72
+            DW      $304D
+            DB      $08
+            DW      $1F61 ; $1250
+            DW      Stream_Jump_If_Zero ; $1252
             DW      Special_Actor_Color_State
-            DW      $12B0
-            DW      Stream_Write_Byte
+            DW      Game_Stream_129D
+            DW      Stream_Print_Buffer_With_Orientation ; $1258
+            DB      $14
+            DW      $2D64
+            DW      $305B
+            DW      Stream_Print_Localized_Row ; $125F
+            DB      $11
+            DB      $91
+            DB      $9A
+            DB      $08
+Game_Stream_1265:
+            DW      Stream_Start_Timer_Group_2 ; $1265
+            DB      $0A
+            DW      $1F61 ; $1268
+            DW      Stream_Jump_If_Nonzero ; $126A
+            DW      $D1C6
+            DW      Game_Stream_1279
+            DW      Stream_Start_Timer_Group_2 ; $1270
+            DB      $78
+            DW      $1F61 ; $1273
+            DW      Stream_Jump ; $1275
+            DW      GAME_COMMAND_STREAM
+Game_Stream_1279:
+            DW      Stream_Print_Explicit_Text ; $1279
+            DW      $3311
+            DB      $0D
+            DW      $2D6C
+            DW      $3053
+            DB      $0C
+            DW      Stream_Jump_If_Zero ; $1283
+            DW      Game_Mode
+            DW      GAME_COMMAND_STREAM
+            DW      $1F61 ; $1289
+; Worluk result: kill path flashes foreground; escape skips to background cycle
+Game_Stream_128B:
+            DW      Stream_Jump_If_Nonzero ; $128B
+            DW      Special_Actor_Color_State
+            DW      Game_Stream_12B0
+Game_Stream_1291:
+            DW      Stream_Write_Byte ; $1291
             DB      $20
             DW      Worluk_Death_Flash_Countdown
-            DB      $5A,$08
-            DB      $05,$FD,$10,$61,$1F,$CA,$07,$C5
-            DB      $32,$0C,$6D,$2D,$53,$30,$08,$07
-            DB      $08,$20,$BB,$D1,$68,$08,$65,$12
-            DB      $07,$08,$20,$BB,$D1,$81,$07,$14
-            DB      $64,$2D,$5B,$30,$E4,$07,$11,$91
-            DB      $9A,$08,$8C,$17,$4F,$08,$B4,$61
-            DB      $1F,$68,$08,$FD,$10,$84,$16,$07
-            DB      $08,$0C,$E1,$D1,$E0,$08,$09,$FA
-            DB      $D1,$32,$A4,$59,$1B,$66,$81,$07
-            DB      $14,$64,$2D,$5B,$30,$A0,$08,$0F
-            DB      $16,$1F,$17,$52,$17,$30,$07,$4F
-            DB      $08,$01,$61,$1F,$2B,$08,$45,$D2
-            DB      $EF,$12,$5A,$08,$07,$70,$0F,$EC
-            DB      $16,$10,$20,$08,$3C,$D0,$0E,$13
-            DB      $E4,$07,$0F,$B0,$B9,$0C,$A0,$08
-            DB      $23,$15,$2B,$08,$03,$D3,$E6,$10
-            DB      $4F,$08,$1E,$61,$1F,$20,$08,$3C
-            DB      $D0,$02,$13,$81,$07,$0F,$19,$37
-            DB      $06,$3A,$A0,$08,$23,$15,$2B,$08
-            DB      $03,$D3,$E6,$10,$4F,$08,$1E,$61
-            DB      $1F,$68,$08,$02,$13,$AA,$17,$CE
-            DB      $1C,$D5,$18,$07,$08,$0C,$E1,$D1
-            DB      $07,$08,$01,$47,$D0,$C7,$16,$4F
-            DB      $08,$03,$61,$1F,$2B,$08,$C1,$D1
-            DB      $4F,$13,$B3,$29,$07,$08,$01,$DB
-            DB      $D1,$07,$08,$01,$D7,$D1,$AA,$08
-            DB      $A0,$08,$7B,$13,$BC,$16,$61,$1F
-            DB      $AE,$08,$07,$08,$01,$53,$D3,$68
-            DB      $08,$84,$10,$93,$00,$42,$2D,$AE
-            DB      $08,$C7,$16,$ED,$1C,$CA,$07,$F8
-            DB      $32,$06,$56,$01,$69,$3E,$04,$CA
-            DB      $07,$36,$33,$03,$6E,$01,$51,$3E
-            DB      $04,$D9,$07,$08,$78,$01,$47,$3E
-            DB      $04,$CA,$07,$FE,$32,$06,$16,$0A
-            DB      $A9,$35,$08,$CA,$07,$39,$33,$03
-            DB      $2E,$0A,$91,$35,$08,$D9,$07,$08
-            DB      $38,$0A,$87,$35,$08,$CA,$07,$04
-            DB      $33,$07,$D4,$12,$EB,$2C,$0C,$CA
-            DB      $07,$3C,$33,$03,$EE,$12,$D1,$2C
-            DB      $0C,$D9,$07,$08,$F8,$12,$C7,$2C
-            DB      $0C,$CA,$07,$1B,$33,$07,$94,$1B
-            DB      $2B,$24,$04,$CA,$07,$3F,$33,$04
-            DB      $AC,$1B,$13,$24,$04,$D9,$07,$08
-            DB      $B8,$1B,$07,$24,$04,$CA,$07,$1B
-            DB      $33,$07,$54,$24,$6B,$1B,$08,$CA
-            DB      $07,$3F,$33,$04,$6C,$24,$53,$1B
-            DB      $08,$D9,$07,$08,$78,$24,$47,$1B
-            DB      $08,$CA,$07,$0B,$33,$06,$16,$2D
-            DB      $A9,$12,$0C,$CA,$07,$3F,$33,$04
-            DB      $2C,$2D,$93,$12,$0C,$D9,$07,$08
-            DB      $38,$2D,$87,$12,$0C,$CA,$07,$C5
-            DB      $32,$0C,$2C,$32,$93,$0D,$0C,$CA
-            DB      $07,$11,$33,$0D,$C8,$3A,$F7,$04
-            DB      $08,$CA,$07,$43,$33,$04,$EC,$3A
-            DB      $D3,$04,$08,$D9,$07,$08,$F8,$3A
-            DB      $C7,$04,$08,$63,$17,$5A,$08,$0A
-            DB      $5E,$14,$68,$08,$08,$15,$93,$00
-            DB      $AE,$08,$E4,$07,$0B,$40,$59,$0C
-            DB      $E4,$07,$0C,$50,$49,$0C,$B9,$07
-            DB      $F0,$32,$01,$27,$1E,$0C,$2F,$18
-            DB      $C7,$16,$5A,$08,$07,$83,$14,$68
-            DB      $08,$08,$15,$BC,$16,$61,$1F,$AE
-            DB      $08,$79,$1A,$B9,$07,$EF,$32,$01
-            DB      $27,$32,$0C,$E4,$07,$0D,$B0,$C9
-            DB      $0C,$E4,$07,$0E,$C0,$B9,$0C,$AA
-            DB      $17,$07,$08,$01,$47,$D0,$C7,$16
-            DB      $4F,$08,$03,$61,$1F,$2B,$08,$C1
-            DB      $D1,$A8,$14,$0C,$08,$04,$04,$00
-            DB      $D3,$20,$08,$4F,$D3,$C5,$14,$0C
-            DB      $08,$06,$06,$00,$D3,$CE,$1C,$1E
-            DB      $16,$B3,$29,$07,$08,$01,$DB,$D1
-            DB      $07,$08,$01,$D7,$D1,$07,$08,$01
-            DB      $C9,$D1,$07,$08,$01,$46,$D0,$5A
-            DB      $08,$0A,$E8,$14,$68,$08,$08,$15
-            DB      $BC,$16,$61,$1F,$AE,$08,$79,$1A
-            DB      $1E,$16,$2F,$18,$A0,$08,$3D,$13
-            DB      $E4,$07,$10,$91,$9A,$0C,$07,$08
-            DB      $01,$46,$D0,$5A,$08,$0A,$21,$15
-            DB      $07,$08,$04,$40,$D2,$A0,$08,$23
-            DB      $15,$4F,$08,$02,$61,$1F,$20,$08
-            DB      $03,$D3,$0D,$15,$07,$08,$01,$53
-            DB      $D0,$AA,$08,$42,$08,$40,$81,$15
-            DB      $2B,$08,$48,$D3,$35,$15,$36,$08
-            DB      $01,$3C,$D0,$DA,$15,$07,$08,$02
-            DB      $03,$D3,$0C,$08,$10,$10,$19,$D3
-            DB      $0C,$08,$02,$02,$00,$D3,$20,$08
-            DB      $4F,$D3,$52,$15,$0C,$08,$03,$03
-            DB      $00,$D3,$2B,$08,$48,$D3,$5F,$15
-            DB      $36,$08,$03,$3C,$D0,$7B,$15,$0C
-            DB      $08,$20,$20,$19,$D3,$0C,$08,$05
-            DB      $05,$00,$D3,$20,$08,$4F,$D3,$77
-            DB      $15,$0C,$08,$07,$07,$00,$D3,$AC
-            DB      $16,$AC,$16,$AC,$16,$AC,$16,$AA
-            DB      $08,$42,$08,$20,$DA,$15,$2B,$08
-            DB      $48,$D3,$93,$15,$36,$08,$00,$3C
-            DB      $D0,$DA,$15,$07,$08,$01,$03,$D3
-            DB      $0C,$08,$02,$02,$00,$D3,$20,$08
-            DB      $4F,$D3,$AA,$15,$0C,$08,$03,$03
-            DB      $00,$D3,$0C,$08,$00,$10,$19,$D3
-            DB      $2B,$08,$48,$D3,$BD,$15,$36,$08
-            DB      $01,$3C,$D0,$D6,$15,$07,$08,$20
-            DB      $1A,$D3,$0C,$08,$05,$05,$00,$D3
-            DB      $20,$08,$4F,$D3,$D4,$15,$0C,$08
-            DB      $07,$07,$00,$D3,$AC,$16,$AC,$16
-            DB      $AA,$08,$2B,$08,$3C,$D0,$FC,$15
-            DB      $DE,$16,$20,$08,$DE,$D1,$FC,$15
-            DB      $2B,$08,$E4,$D1,$FC,$15,$07,$08
-            DB      $01,$44,$D2,$07,$08,$01,$E4,$D1
-            DB      $52,$17,$00,$07,$AA,$08,$9E,$17
-            DB      $D2,$16,$AE,$08,$79,$17,$07,$08
-            DB      $00,$02,$D3,$42,$2D,$AA,$08,$F8
-            DB      $16,$E4,$07,$13,$91,$9A,$0C,$07
-            DB      $08,$00,$E2,$D1,$AA,$08
+Game_Stream_1296:
+            DW      Stream_Start_Timer_Group_1 ; $1296
+            DB      $05
+            DW      GAME_COMMAND_STREAM
+            DW      $1F61 ; $129B
+Game_Stream_129D:
+            DW      Stream_Print_Explicit_Text ; $129D
+            DW      $32C5
+            DB      $0C
+            DW      $2D6D
+            DW      $3053
+            DB      $08
+Game_Stream_12A7:
+            DW      Stream_Write_Byte ; $12A7
+            DB      $20
+            DW      $D1BB
+            DW      Stream_Jump ; $12AC
+            DW      Game_Stream_1265
+Game_Stream_12B0:
+            DW      Stream_Write_Byte ; $12B0
+            DB      $20
+            DW      $D1BB
+            DW      Stream_Print_Buffer_With_Orientation ; $12B5
+            DB      $14
+            DW      $2D64
+            DW      $305B
+            DW      Stream_Print_Localized_Row ; $12BC
+            DB      $11
+            DB      $91
+            DB      $9A
+            DB      $08
+            DW      Post_Worluk_Escaped_Sound ; $12C2
+            DW      Stream_Start_Timer_Group_2 ; $12C4
+            DB      $B4
+            DW      $1F61 ; $12C7
+            DW      Stream_Jump ; $12C9
+            DW      GAME_COMMAND_STREAM
+Game_Stream_12CD:
+            DW      Save_Persistent_Game_State ; $12CD
+            DW      Stream_Write_Byte ; $12CF
+            DB      $0C
+            DW      $D1E1
+            DW      Stream_Draw_Enlarged_Text ; $12D4
+            DB      $09
+            DB      $FA
+            DW      $32D1
+            DW      $59A4
+            DW      $661B
+            DW      Stream_Print_Buffer_With_Orientation ; $12DE
+            DB      $14
+            DW      $2D64
+            DW      $305B
+            DW      Enter_Nested_Command_Stream ; $12E5
+            DW      Game_Stream_160F
+            DW      $171F ; $12E9
+            DW      Stream_Request_Randomized_Speech ; $12EB
+            DB      $30
+            DB      $07
+Game_Stream_12EF:
+            DW      Stream_Start_Timer_Group_2 ; $12EF
+            DB      $01
+            DW      $1F61 ; $12F2
+            DW      Stream_Jump_If_Nonzero ; $12F4
+            DW      $D245
+            DW      Game_Stream_12EF
+            DW      Stream_Start_Timer_Group_1 ; $12FA
+            DB      $07
+            DW      ATTRACT_COMMAND_STREAM
+            DW      Fetch_Sound_Request_From_Stream ; $12FF
+            DB      $10
+Game_Stream_1302:
+            DW      Stream_Jump_If_Zero ; $1302
+            DW      Credits
+            DW      Game_Stream_130E
+            DW      Stream_Print_Localized_Row ; $1308
+            DB      $0F
+            DB      $B0
+            DB      $B9
+            DB      $0C
+Game_Stream_130E:
+            DW      Enter_Nested_Command_Stream ; $130E
+            DW      Game_Stream_1523
+            DW      Stream_Jump_If_Nonzero ; $1312
+            DW      Game_Mode
+            DW      Attract_Stream_10E6
+            DW      Stream_Start_Timer_Group_2 ; $1318
+            DB      $1E
+            DW      $1F61 ; $131B
+            DW      Stream_Jump_If_Zero ; $131D
+            DW      Credits
+            DW      Game_Stream_1302
+            DW      Stream_Print_Buffer_With_Orientation ; $1323
+            DB      $0F
+            DW      $3719
+            DW      $3A06
+            DW      Enter_Nested_Command_Stream ; $132A
+            DW      Game_Stream_1523
+            DW      Stream_Jump_If_Nonzero ; $132E
+            DW      Game_Mode
+            DW      Attract_Stream_10E6
+            DW      Stream_Start_Timer_Group_2 ; $1334
+            DB      $1E
+            DW      $1F61 ; $1337
+            DW      Stream_Jump ; $1339
+            DW      Game_Stream_1302
+Game_Stream_133D:
+            DW      $17AA ; $133D
+            DW      $1CCE ; $133F
+            DW      $18D5 ; $1341
+            DW      Stream_Write_Byte ; $1343
+            DB      $0C
+            DW      $D1E1
+            DW      Stream_Write_Byte ; $1348
+            DB      $01
+            DW      $D047
+            DW      Start_Foreground_Palette_Fade_In ; $134D
+Game_Stream_134F:
+            DW      Stream_Start_Timer_Group_2 ; $134F
+            DB      $03
+            DW      $1F61 ; $1352
+            DW      Stream_Jump_If_Nonzero ; $1354
+            DW      $D1C1
+            DW      Game_Stream_134F
+            DW      $29B3 ; $135A
+            DW      Stream_Write_Byte ; $135C
+            DB      $01
+            DW      $D1DB
+            DW      Stream_Write_Byte ; $1361
+            DB      $01
+            DW      $D1D7
+            DW      Leave_Nested_Command_Stream ; $1366
+; Shared attract continuation
+Game_Stream_1368:
+            DW      Enter_Nested_Command_Stream ; $1368
+            DW      Game_Stream_137B
+            DW      Start_Foreground_Palette_Fade_Out ; $136C
+            DW      $1F61 ; $136E
+            DW      Sys_Init ; $1370
+            DW      Stream_Write_Byte ; $1372
+            DB      $01
+            DW      $D353
+            DW      Stream_Jump ; $1377
+            DW      $1084
+Game_Stream_137B:
+            DW      Initialize_Interrupt_Vector_And_Palette ; $137B
+            DW      $2D42 ; $137D
+            DW      Sys_Init ; $137F
+            DW      Start_Foreground_Palette_Fade_In ; $1381
+            DW      $1CED ; $1383
+            DW      Stream_Print_Explicit_Text ; $1385
+            DW      $32F8
+            DB      $06
+            DW      $0156
+            DW      $3E69
+            DB      $04
+            DW      Stream_Print_Explicit_Text ; $138F
+            DW      $3336
+            DB      $03
+            DW      $016E
+            DW      $3E51
+            DB      $04
+            DW      Stream_Print_Localized_At_Address ; $1399
+            DB      $08
+            DW      $0178
+            DW      $3E47
+            DB      $04
+            DW      Stream_Print_Explicit_Text ; $13A1
+            DW      $32FE
+            DB      $06
+            DW      $0A16
+            DW      $35A9
+            DB      $08
+            DW      Stream_Print_Explicit_Text ; $13AB
+            DW      $3339
+            DB      $03
+            DW      $0A2E
+            DW      $3591
+            DB      $08
+            DW      Stream_Print_Localized_At_Address ; $13B5
+            DB      $08
+            DW      $0A38
+            DW      $3587
+            DB      $08
+            DW      Stream_Print_Explicit_Text ; $13BD
+            DW      $3304
+            DB      $07
+            DW      $12D4
+            DW      $2CEB
+            DB      $0C
+            DW      Stream_Print_Explicit_Text ; $13C7
+            DW      $333C
+            DB      $03
+            DW      $12EE
+            DW      $2CD1
+            DB      $0C
+            DW      Stream_Print_Localized_At_Address ; $13D1
+            DB      $08
+            DW      $12F8
+            DW      $2CC7
+            DB      $0C
+            DW      Stream_Print_Explicit_Text ; $13D9
+            DW      $331B
+            DB      $07
+            DW      $1B94
+            DW      $242B
+            DB      $04
+            DW      Stream_Print_Explicit_Text ; $13E3
+            DW      $333F
+            DB      $04
+            DW      $1BAC
+            DW      $2413
+            DB      $04
+            DW      Stream_Print_Localized_At_Address ; $13ED
+            DB      $08
+            DW      $1BB8
+            DW      $2407
+            DB      $04
+            DW      Stream_Print_Explicit_Text ; $13F5
+            DW      $331B
+            DB      $07
+            DW      $2454
+            DW      $1B6B
+            DB      $08
+            DW      Stream_Print_Explicit_Text ; $13FF
+            DW      $333F
+            DB      $04
+            DW      $246C
+            DW      $1B53
+            DB      $08
+            DW      Stream_Print_Localized_At_Address ; $1409
+            DB      $08
+            DW      $2478
+            DW      $1B47
+            DB      $08
+            DW      Stream_Print_Explicit_Text ; $1411
+            DW      $330B
+            DB      $06
+            DW      $2D16
+            DW      $12A9
+            DB      $0C
+            DW      Stream_Print_Explicit_Text ; $141B
+            DW      $333F
+            DB      $04
+            DW      $2D2C
+            DW      $1293
+            DB      $0C
+            DW      Stream_Print_Localized_At_Address ; $1425
+            DB      $08
+            DW      $2D38
+            DW      $1287
+            DB      $0C
+            DW      Stream_Print_Explicit_Text ; $142D
+            DW      $32C5
+            DB      $0C
+            DW      $322C
+            DW      $0D93
+            DB      $0C
+            DW      Stream_Print_Explicit_Text ; $1437
+            DW      $3311
+            DB      $0D
+            DW      $3AC8
+            DW      $04F7
+            DB      $08
+            DW      Stream_Print_Explicit_Text ; $1441
+            DW      $3343
+            DB      $04
+            DW      $3AEC
+            DW      $04D3
+            DB      $08
+            DW      Stream_Print_Localized_At_Address ; $144B
+            DB      $08
+            DW      $3AF8
+            DW      $04C7
+            DB      $08
+            DW      $1763 ; $1453
+            DW      Stream_Start_Timer_Group_1 ; $1455
+            DB      $0A
+            DW      Game_Stream_145E
+            DW      Stream_Jump ; $145A
+            DW      Game_Stream_1508
+Game_Stream_145E:
+            DW      Initialize_Interrupt_Vector_And_Palette ; $145E
+            DW      Sys_Init ; $1460
+            DW      Stream_Print_Localized_Row ; $1462
+            DB      $0B
+            DB      $40
+            DB      $59
+            DB      $0C
+            DW      Stream_Print_Localized_Row ; $1468
+            DB      $0C
+            DB      $50
+            DB      $49
+            DB      $0C
+            DW      Stream_Print_Text_At_Address ; $146E
+            DW      $32F0
+            DB      $01
+            DW      $1E27
+            DB      $0C
+            DW      $182F ; $1476
+            DW      Start_Foreground_Palette_Fade_In ; $1478
+            DW      Stream_Start_Timer_Group_1 ; $147A
+            DB      $07
+            DW      Game_Stream_1483
+            DW      Stream_Jump ; $147F
+            DW      Game_Stream_1508
+Game_Stream_1483:
+            DW      Start_Foreground_Palette_Fade_Out ; $1483
+            DW      $1F61 ; $1485
+            DW      Sys_Init ; $1487
+            DW      $1A79 ; $1489
+            DW      Stream_Print_Text_At_Address ; $148B
+            DW      $32EF
+            DB      $01
+            DW      $3227
+            DB      $0C
+            DW      Stream_Print_Localized_Row ; $1493
+            DB      $0D
+            DB      $B0
+            DB      $C9
+            DB      $0C
+            DW      Stream_Print_Localized_Row ; $1499
+            DB      $0E
+            DB      $C0
+            DB      $B9
+            DB      $0C
+            DW      $17AA ; $149F
+            DW      Stream_Write_Byte ; $14A1
+            DB      $01
+            DW      $D047
+            DW      Start_Foreground_Palette_Fade_In ; $14A6
+Game_Stream_14A8:
+            DW      Stream_Start_Timer_Group_2 ; $14A8
+            DB      $03
+            DW      $1F61 ; $14AB
+            DW      Stream_Jump_If_Nonzero ; $14AD
+            DW      $D1C1
+            DW      Game_Stream_14A8
+            DW      Stream_Write_Word ; $14B3
+            DW      $0404
+            DW      P1_Lives
+            DW      Stream_Jump_If_Zero ; $14B9
+            DW      Starting_Lives_Dip
+            DW      Game_Stream_14C5
+            DW      Stream_Write_Word ; $14BF
+            DW      $0606
+            DW      P1_Lives
+Game_Stream_14C5:
+            DW      $1CCE ; $14C5
+            DW      $161E ; $14C7
+            DW      $29B3 ; $14C9
+            DW      Stream_Write_Byte ; $14CB
+            DB      $01
+            DW      $D1DB
+            DW      Stream_Write_Byte ; $14D0
+            DB      $01
+            DW      $D1D7
+            DW      Stream_Write_Byte ; $14D5
+            DB      $01
+            DW      $D1C9
+            DW      Stream_Write_Byte ; $14DA
+            DB      $01
+            DW      $D046
+            DW      Stream_Start_Timer_Group_1 ; $14DF
+            DB      $0A
+            DW      Game_Stream_14E8
+            DW      Stream_Jump ; $14E4
+            DW      Game_Stream_1508
+Game_Stream_14E8:
+            DW      Start_Foreground_Palette_Fade_Out ; $14E8
+            DW      $1F61 ; $14EA
+            DW      Sys_Init ; $14EC
+            DW      $1A79 ; $14EE
+            DW      $161E ; $14F0
+            DW      $182F ; $14F2
+            DW      Enter_Nested_Command_Stream ; $14F4
+            DW      Game_Stream_133D
+            DW      Stream_Print_Localized_Row ; $14F8
+            DB      $10
+            DB      $91
+            DB      $9A
+            DB      $0C
+            DW      Stream_Write_Byte ; $14FE
+            DB      $01
+            DW      $D046
+            DW      Stream_Start_Timer_Group_1 ; $1503
+            DB      $0A
+            DW      Game_Stream_1521
+Game_Stream_1508:
+            DW      Stream_Write_Byte ; $1508
+            DB      $04
+            DW      Sound_Request_1
+Game_Stream_150D:
+            DW      Enter_Nested_Command_Stream ; $150D
+            DW      Game_Stream_1523
+            DW      Stream_Start_Timer_Group_2 ; $1511
+            DB      $02
+            DW      $1F61 ; $1514
+            DW      Stream_Jump_If_Zero ; $1516
+            DW      Game_Mode
+            DW      Game_Stream_150D
+            DW      Stream_Write_Byte ; $151C
+            DB      $01
+            DW      $D053
+Game_Stream_1521:
+            DW      Leave_Nested_Command_Stream ; $1521
+; Shared nested command sequence
+Game_Stream_1523:
+            DW      Stream_Jump_If_System_Input_Mask ; $1523
+            DB      $40
+            DW      Game_Stream_1581
+            DW      Stream_Jump_If_Nonzero ; $1528
+            DW      Free_Play_Enabled
+            DW      Game_Stream_1535
+            DW      Stream_Jump_If_Immediate_GE_Byte ; $152E
+            DB      $01
+            DW      Credits
+            DW      Game_Stream_15DA
+Game_Stream_1535:
+            DW      Stream_Write_Byte ; $1535
+            DB      $02
+            DW      Game_Mode
+            DW      Stream_Write_Word ; $153A
+            DW      $1010
+            DW      $D319
+            DW      Stream_Write_Word ; $1540
+            DW      $0202
+            DW      P1_Lives
+            DW      Stream_Jump_If_Zero ; $1546
+            DW      Starting_Lives_Dip
+            DW      Game_Stream_1552
+            DW      Stream_Write_Word ; $154C
+            DW      $0303
+            DW      P1_Lives
+Game_Stream_1552:
+            DW      Stream_Jump_If_Nonzero ; $1552
+            DW      Free_Play_Enabled
+            DW      Game_Stream_155F
+            DW      Stream_Jump_If_Immediate_GE_Byte ; $1558
+            DB      $03
+            DW      Credits
+            DW      Game_Stream_157B
+Game_Stream_155F:
+            DW      Stream_Write_Word ; $155F
+            DW      $2020
+            DW      $D319
+            DW      Stream_Write_Word ; $1565
+            DW      $0505
+            DW      P1_Lives
+            DW      Stream_Jump_If_Zero ; $156B
+            DW      Starting_Lives_Dip
+            DW      Game_Stream_1577
+            DW      Stream_Write_Word ; $1571
+            DW      $0707
+            DW      P1_Lives
+Game_Stream_1577:
+            DW      $16AC ; $1577
+            DW      $16AC ; $1579
+Game_Stream_157B:
+            DW      $16AC ; $157B
+            DW      $16AC ; $157D
+            DW      Leave_Nested_Command_Stream ; $157F
+Game_Stream_1581:
+            DW      Stream_Jump_If_System_Input_Mask ; $1581
+            DB      $20
+            DW      Game_Stream_15DA
+            DW      Stream_Jump_If_Nonzero ; $1586
+            DW      Free_Play_Enabled
+            DW      Game_Stream_1593
+            DW      Stream_Jump_If_Immediate_GE_Byte ; $158C
+            DB      $00
+            DW      Credits
+            DW      Game_Stream_15DA
+Game_Stream_1593:
+            DW      Stream_Write_Byte ; $1593
+            DB      $01
+            DW      Game_Mode
+            DW      Stream_Write_Word ; $1598
+            DW      $0202
+            DW      P1_Lives
+            DW      Stream_Jump_If_Zero ; $159E
+            DW      Starting_Lives_Dip
+            DW      Game_Stream_15AA
+            DW      Stream_Write_Word ; $15A4
+            DW      $0303
+            DW      P1_Lives
+Game_Stream_15AA:
+            DW      Stream_Write_Word ; $15AA
+            DW      $1000
+            DW      $D319
+            DW      Stream_Jump_If_Nonzero ; $15B0
+            DW      Free_Play_Enabled
+            DW      Game_Stream_15BD
+            DW      Stream_Jump_If_Immediate_GE_Byte ; $15B6
+            DB      $01
+            DW      Credits
+            DW      Game_Stream_15D6
+Game_Stream_15BD:
+            DW      Stream_Write_Byte ; $15BD
+            DB      $20
+            DW      $D31A
+            DW      Stream_Write_Word ; $15C2
+            DW      $0505
+            DW      P1_Lives
+            DW      Stream_Jump_If_Zero ; $15C8
+            DW      Starting_Lives_Dip
+            DW      Game_Stream_15D4
+            DW      Stream_Write_Word ; $15CE
+            DW      $0707
+            DW      P1_Lives
+Game_Stream_15D4:
+            DW      $16AC ; $15D4
+Game_Stream_15D6:
+            DW      $16AC ; $15D6
+            DW      Leave_Nested_Command_Stream ; $15D8
+Game_Stream_15DA:
+            DW      Stream_Jump_If_Nonzero ; $15DA
+            DW      Credits
+            DW      Game_Stream_15FC
+            DW      $16DE ; $15E0
+            DW      Stream_Jump_If_Zero ; $15E2
+            DW      $D1DE
+            DW      Game_Stream_15FC
+            DW      Stream_Jump_If_Nonzero ; $15E8
+            DW      $D1E4
+            DW      Game_Stream_15FC
+            DW      Stream_Write_Byte ; $15EE
+            DB      $01
+            DW      Sound_Service_Enabled
+            DW      Stream_Write_Byte ; $15F3
+            DB      $01
+            DW      $D1E4
+            DW      Stream_Request_Randomized_Speech ; $15F8
+            DB      $00
+            DB      $07
+Game_Stream_15FC:
+            DW      Leave_Nested_Command_Stream ; $15FC
+; Shared initialization sequence
+Game_Stream_15FE:
+            DW      $179E ; $15FE
+            DW      $16D2 ; $1600
+            DW      Sys_Init ; $1602
+            DW      $1779 ; $1604
+            DW      Stream_Write_Byte ; $1606
+            DB      $00
+            DW      Dungeon_Number
+            DW      $2D42 ; $160B
+            DW      Leave_Nested_Command_Stream ; $160D
+Game_Stream_160F:
+            DW      $16F8 ; $160F
+            DW      Stream_Print_Localized_Row ; $1611
+            DB      $13
+            DB      $91
+            DB      $9A
+            DB      $0C
+            DW      Stream_Write_Byte ; $1617
+            DB      $00
+            DW      $D1E2
+            DW      Leave_Nested_Command_Stream ; $161C
 ;
 ; End of command-stream data; native Z80 routines resume here.
 ;

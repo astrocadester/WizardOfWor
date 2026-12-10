@@ -28,7 +28,7 @@ for how it works.
 
 ## Credits
 
-This repository builds on the disassembly by Commander Dave, aka tinymouse42.
+This repository builds on the [Wizard of Wor disassembly](https://github.com/tinymouse42/Wizard_of_Wor_Disassembly) by Commander Dave (tinymouse42).
 
 Original game credits commonly identify:
 
@@ -116,56 +116,16 @@ guesses as settled behavior.
 
 ## Project layout
 
-- **`src/wow_disassembly.asm`**  
-  Native Z80 program, command streams, English text, graphics, sound, speech,
-  and resident data.
+| Path | Contents |
+| --- | --- |
+| `src/` | Native Z80 program, equates, German and Klingon X11 sources |
+| `docs/` | [Interpreter](docs/INTERPRETER.md), [ROM inventory](docs/ROM-ARCHIVE-INVENTORY.md), [sound](docs/SOUND_MAP.md), [speech](docs/SPEECH_MAP.md), memory map and coding style |
+| `roms/original/` | Preserved original ROM inputs |
+| `tools/Lua/` | MAME sound and speech browsers |
+| `images/` | Marquee and memory map |
+| `build.sh`, `build.bat` | Linux and Windows ROM builds |
 
-- **`src/wow_equates.include`**  
-  Hardware ports, memory map, RAM symbols, record layouts, and game constants.
-
-- **`src/german/GERMAN_X11.asm`**  
-  Optional German X11 data ROM.
-
-- **`src/klingon/KLINGON_X11.asm`**  
-  Experimental Klingon X11 data ROM.
-
-- **`build.sh`**  
-  Linux assembly, seven-ROM splitting, and packaging workflow.
-
-- **`build.bat`**  
-  Windows assembly, seven-ROM splitting, and packaging workflow.
-
-- **`docs/INTERPRETER.md`**  
-  Game-command dispatcher, inline parameters, nested streams, and DNA software
-  lineage.
-
-- **`docs/ROM-ARCHIVE-INVENTORY.md`**  
-  Original ROM identities, archive checksums, and preservation findings.
-
-- **`docs/SOUND_MAP.md`**  
-  Dual Astrocade sound hardware, engine records, bytecode, requests, and event
-  map.
-
-- **`docs/SPEECH_MAP.md`**  
-  English fragment and phrase inventories, queue, SC-01 playback, and X11 ABI.
-
-- **`docs/Wizard_of_Wor_ROM_and_Memory_Map.pdf`**  
-  Board-oriented ROM and memory-map reference.
-
-- **`docs/Z80_Coding_Style.md`**  
-  Source layout, naming, and comment conventions.
-
-- **`tools/Lua/`**  
-  MAME Lua sound and speech browsers used for focused validation.
-
-- **`images/wow-marquee.webp`**  
-  Marquee displayed by this README.
-
-- **`images/wow-memory-map.png`**  
-  Verified 64 KB Z80 CPU memory map.
-
-Generated assembly output is written below `src/zout/`; generated ROM members
-and ZIP archives are written below `roms/`.
+Generated assembly output is written below `src/zout/`; generated ROM members and ZIP archives are written below `roms/`.
 
 ## Build
 

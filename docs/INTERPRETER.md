@@ -52,9 +52,21 @@ The complete `$0F70–$10FC` stream (397 bytes, 85 commands) is now expressed as
 
 All words are little-endian. A handler may redirect IY instead of advancing to the next command; nested streams save the parent IY. Numeric native handler addresses in the listing are retained until their roles are established. The initial attract path clears the mode-specific state at `$D349`, reads the attract-sound and starting-lives DIP settings, saves persistent state and enters the nested stream at `$15FE`. The credit-check and prompt loops use branches on `Credits`, `Free_Play_Enabled` and `Game_Mode`. At `$10D4`, the stream posts sound request `$08` (R1.B3) before entering `$1523`; the event name remains to be established.
 
+## Gameplay and Shared Command Streams
+
+The range `$10FD–$161D` is now decoded into 284 handler records (1313 bytes), including gameplay, Worluk result processing and shared nested sequences. All branch and nested targets inside the range align with decoded handler boundaries. The three additional operand formats are:
+
+| Handler | Address | Operands |
+| --- | --- | --- |
+| `Stream_Print_Text_At_Address` | `$07B9` | source word, count byte, destination word, attribute byte |
+| `Stream_Jump_If_Byte_Not_Equal` | `$0816` | immediate byte, test word, target word |
+| `Stream_Draw_Enlarged_Text` | `$08E0` | count byte, pixel value byte, source word, two destination words |
+
+The Worluk result path at `$128B` branches on the special actor color state. The kill path seeds the foreground flash and starts the five-second timer; the escape path skips that flash and starts the background cycle. The shared sequence at `$1523` is entered from attract and gameplay. Numeric handler words remain where semantic naming is incomplete. Source-level operand round-trip and target-boundary checks passed; build and ROM hash comparison remain required.
+
 ## Further Analysis
 
-Complete the command vocabulary and decode the attract and gameplay streams with handler-specific operand widths. Compare the resulting execution contract with the recovered DNA TERSE interpreters. The present analysis is static and source-correlated; a full reachability analysis and runtime trace remain future work.
+Resolve the remaining numeric native handlers and annotate the reconstructed command sequences with their gameplay responsibilities. Compare the resulting execution contract with the recovered DNA TERSE interpreters. The present analysis is static and source-correlated; a full reachability analysis and runtime trace remain future work.
 
 ## Related Documentation
 
