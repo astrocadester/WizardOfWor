@@ -217,12 +217,12 @@ L00C8:      DB      $C7,$00
 ; With I=$00, IM2 reads little-endian handler pointers at $00CA/$00CC/$00CE.
 ; The $00CA word and low byte at $00CC are therefore also part of the eight-byte
 ; palette transfer above; the ROM layout intentionally serves both purposes.
-IM2_Vector_CA_Word:
-L00CA:      DW      Interrupt_Vector_CA_Handler     ; $0956
-IM2_Vector_CC_Word:
-L00CC:      DW      Interrupt_Vector_CC_Handler     ; $099E
-IM2_Vector_CE_Word:
-L00CE:      DW      Interrupt_Vector_CE_Handler     ; $09B4
+IM2_Vector_CA_Word: ; L00CA (legacy address)
+            DW      Interrupt_Vector_CA_Handler     ; $0956
+IM2_Vector_CC_Word: ; L00CC (legacy address)
+            DW      Interrupt_Vector_CC_Handler     ; $099E
+IM2_Vector_CE_Word: ; L00CE (legacy address)
+            DW      Interrupt_Vector_CE_Handler     ; $09B4
 
 ;******************************************************************************************
 ; ----> VIDEO RAM FAILURE / CRASH HANDLER
@@ -706,8 +706,8 @@ L0314:      jp      $AF80       ; Jump to EOF routine to draw alignment grid and
 ; filters to U/D/L/R, returns immediately if unchanged, otherwise updates the
 ; saved state and falls through to the diagnostic direction-string renderer.
 ;*****************************************************************************************
-Update_Diagnostic_Joystick_Display:
-L0317:      and     $0F         ; Isolate bits 0-3 (Up, Down, Left, Right)
+Update_Diagnostic_Joystick_Display: ; L0317 (legacy address)
+            and     $0F         ; Isolate bits 0-3 (Up, Down, Left, Right)
             cp      (hl)        ; Compare current joystick state against previous state
             ret     z           ; Return immediately if the joystick hasn't moved
 
@@ -846,15 +846,15 @@ L03B1:      ld      b,$04               ; Length
 ;       A selects the Magic RAM expand color. C bit 7 selects forward rendering;
 ;       the alternate path mirrors the glyph DMA and advances in reverse.
 ;*****************************************************************************************
-Print_String_Default_Color:
-L03B3:      ld      a,$0C               ; Default red expand color
-Print_String_With_Color:
-L03B5:      ld      c,$FF               ; Forward, non-mirrored rendering
+Print_String_Default_Color: ; L03B3 (legacy address)
+            ld      a,$0C               ; Default red expand color
+Print_String_With_Color: ; L03B5 (legacy address)
+            ld      c,$FF               ; Forward, non-mirrored rendering
             jp      printstr
 
 ; Print "COIN" followed by one caller-selected character.
-Print_Coin_Label_And_Number:
-L03BA:      push    hl
+Print_Coin_Label_And_Number: ; L03BA (legacy address)
+            push    hl
             ld      hl,L040E
             call    L03B1
             pop     hl
@@ -862,8 +862,8 @@ L03BA:      push    hl
 
 ; Print four consecutive three-character labels, stepping the packed screen
 ; destination by $04FA after each label.
-Print_Four_Diagnostic_Labels:
-L03C4:      ld      b,$04
+Print_Four_Diagnostic_Labels: ; L03C4 (legacy address)
+            ld      b,$04
 L03C6:      push    bc
             call    Print_3_Chars
             push    hl
@@ -906,8 +906,8 @@ L0457:      DB      "ROM@"
 ; Print using the cabinet/system orientation bit rather than forcing C=$FF.
 ; Inputs otherwise match printstr. Reading port $10 into C supplies C.7, which
 ; printstr uses to select forward versus horizontally mirrored rendering.
-Print_String_With_Cabinet_Orientation:
-L045C:      ld      c,COINPORT
+Print_String_With_Cabinet_Orientation: ; L045C (legacy address)
+            ld      c,COINPORT
             in      c,(c)
 
 ; Render B native-font characters through the Pattern Board. Each glyph is a
@@ -1288,8 +1288,8 @@ Proc_Scan_Tmr_2:
 ;
 ;*********************************************************
 ;
-Advance_Worluk_Death_Flash_Step:
-L076C:      ld      (hl),$03
+Advance_Worluk_Death_Flash_Step: ; L076C (legacy address)
+            ld      (hl),$03
             dec     hl
             dec     (hl)
             jr      z, Restore_Default_Foreground_Palette
@@ -1297,8 +1297,8 @@ L076C:      ld      (hl),$03
             ld      a,$07
             jr      z,Write_Worluk_Death_Flash_Colors
             xor     a
-Write_Worluk_Death_Flash_Colors:
-L0779:      out     (COL3L),a
+Write_Worluk_Death_Flash_Colors: ; L0779 (legacy address)
+            out     (COL3L),a
             out     (COL2L),a
             out     (COL1L),a
             ret
@@ -1353,8 +1353,8 @@ L079A:      ld      a,(hl)              ; Length bytes are below $30
 ;
 ; Select one of two stream-encoded 16-bit addresses using COINPORT bit 7.
 ; Consumes two words from IY and returns the selected address in DE.
-Stream_Select_Address_By_Orientation:
-L07A8:      call    Stream_Fetch_Word_HL
+Stream_Select_Address_By_Orientation: ; L07A8 (legacy address)
+            call    Stream_Fetch_Word_HL
             push    hl
             call    Stream_Fetch_Word_HL
             in      a,(COINPORT)        ; Bit 7 selects first versus second address
@@ -1380,7 +1380,7 @@ Stream_Print_Text_At_Address:
 ; alternate address pair.
 ; Operands: text address, byte count, two display addresses, attribute byte.
 Stream_Print_Explicit_Text:
-L07CA:
+; L07CA (legacy address)
             call    Stream_Fetch_Word_DE
             call    Stream_Fetch_Byte_B
             call    Stream_Select_Address_By_Orientation
@@ -1426,8 +1426,8 @@ Stream_Write_Byte:
 ;
 ; Write an immediate word to a stream-selected address.
 ; Operands: little-endian value, little-endian destination.
-Stream_Write_Word:
-L080C:      call    Stream_Fetch_Word_DE
+Stream_Write_Word: ; L080C (legacy address)
+            call    Stream_Fetch_Word_DE
 L080F:      call    Stream_Fetch_Word_HL
             ld      (hl),e
             inc     hl
@@ -1503,8 +1503,8 @@ L086E:      push    hl
 ;
 ; Fetch an immediate byte followed by a 16-bit little-endian word from the
 ; command stream. Returns A=byte, HL=word, with IY advanced by three bytes.
-Stream_Fetch_Byte_A_Then_Word_HL:
-L0872:      call    Stream_Fetch_Byte_A
+Stream_Fetch_Byte_A_Then_Word_HL: ; L0872 (legacy address)
+            call    Stream_Fetch_Byte_A
 
 ; Fetch one 16-bit little-endian word from the command stream.
 ; Returns HL=word and advances IY by two bytes.
@@ -1564,8 +1564,8 @@ Stream_Fetch_Byte_C:
 ;
 ; Enter a nested command stream. The caller's return address remains the
 ; continuation point while IY changes to the stream address encoded at old IY.
-Enter_Nested_Command_Stream:
-L08A0:      pop     hl                  ; Continuation address
+Enter_Nested_Command_Stream: ; L08A0 (legacy address)
+            pop     hl                  ; Continuation address
             call    Stream_Fetch_Word_DE ; Fetch nested stream address
             push    iy                  ; Save parent stream pointer
             push    de
@@ -1694,8 +1694,8 @@ XY_To_Video_Address:
             ret
 ; Compute an 80-byte-row linear offset.
 ; Input: D = row, E = byte column. Output: HL = D*80 + E. D is destroyed.
-Compute_80_Byte_Row_Offset:
-L0947:      ld      l,d
+Compute_80_Byte_Row_Offset: ; L0947 (legacy address)
+            ld      l,d
             ld      h,$00
             ld      d,h
             add     hl,hl
@@ -1744,8 +1744,8 @@ L0960:      push    ix
 ; Refresh the two protected-RAM checkwords validated by memcheck during boot.
 ; $D038 increments modulo 16; $D03E is reseeded from R. Each is stored as a
 ; repeated low nibble followed by its one's complement. Disabled in diagnostics.
-Refresh_Protected_RAM_Checkwords:
-L0979:      ld      a,(DIAGFLAG)
+Refresh_Protected_RAM_Checkwords: ; L0979 (legacy address)
+            ld      a,(DIAGFLAG)
             and     a
             ret     nz
             ld      hl,LD038
@@ -1755,8 +1755,8 @@ L0979:      ld      a,(DIAGFLAG)
             ld      hl,LD03E
             ld      a,r
 ; HL selects the two-byte protected-RAM checkword; A supplies the low nibble.
-Write_Protected_RAM_Checkword_From_A:
-L098B:      and     $0F
+Write_Protected_RAM_Checkword_From_A: ; L098B (legacy address)
+            and     $0F
             ld      c,a
             rlca
             rlca
@@ -1811,8 +1811,8 @@ L09C8:      ld      hl,LD003
 ; Main per-frame game-service body called by Interrupt_Vector_CA_Handler. It
 ; services actor/display state and timers on alternating phases, then invokes
 ; the optional high-ROM periodic sound/speech service at $8000.
-Service_Main_Frame_Work:
-L09D1:      ld      a,(DIAGFLAG)
+Service_Main_Frame_Work: ; L09D1 (legacy address)
+            ld      a,(DIAGFLAG)
             and     a
             jp      nz,L0A68
             in      a, (COINPORT)       ; Check for TILT
@@ -2205,7 +2205,7 @@ L0C98:      add     a,c
             add     a,e
             cp      d
             ret     nc
-            call    L0D4C
+            call    Mark_Actor_For_Death
             bit     2,(iy+$07)
             ret     nz
             ld      a,(LD1C6)
@@ -2304,7 +2304,8 @@ L0D3C:      ld      de,$1613
             add     hl,de
             ld      de,$1415
             add     hl,de
-L0D4C:      res     7,(ix+$08)
+; Clear animation-complete bit, set death state and pending death initialization.
+Mark_Actor_For_Death:      res     7,(ix+$08)
             set     3,(ix+$00)
             ld      (ix+$1d),$01
             ret
@@ -2443,8 +2444,8 @@ L0E0B:      ld      a,(ix+$15)
 ; Sample coin/service inputs, debounce their latches, apply the selected coinage
 ; table, update protected credit state, and request the coin-up sound when a new
 ; credited event is accepted. Called once from the main IM2 frame path.
-Process_Coin_Inputs_And_Credits:
-L0E2B:      ld      hl,LD341
+Process_Coin_Inputs_And_Credits: ; L0E2B (legacy address)
+            ld      hl,LD341
             ld      d,$00
             call    L0F00
             ld      hl,LD343
@@ -3744,7 +3745,7 @@ Clear_Dungeon_Number:
             ld      e,$08
 L162E:      push    af
             call    Select_Enemy_Record_IX
-            call    L26EB
+            call    Choose_Random_Enemy_Spawn_Position
             pop     af
             dec     a
             jr      nz,L162E
@@ -4077,8 +4078,8 @@ Draw_Maze_With_Portal_Gates:
 ; Draw the complete 11-by-6 expanded maze, its fixed side corridors, and the
 ; two closed lower boundary cells.  Input topology is the 66-byte buffer at
 ; Maze_Expanded_Cells.  This is the resident maze-display entry used by WoW.
-Draw_Maze_From_Expanded_Cells:
-L17C5:      call    Configure_Maze_Draw_Mode
+Draw_Maze_From_Expanded_Cells: ; L17C5 (legacy address)
+            call    Configure_Maze_Draw_Mode
             ld      hl,L0781
             call    Draw_Maze_Cell_Bottom_Only
             ld      hl,L07C9
@@ -4096,10 +4097,10 @@ L17C5:      call    Configure_Maze_Draw_Mode
             exx
             ld      hl,Maze_Expanded_Cells
             ld      c,$06
-Draw_Maze_Row_Loop:
-L17F7:      ld      b,$0B
-Draw_Maze_Cell_Loop:
-L17F9:      ld      a,(hl)
+Draw_Maze_Row_Loop: ; L17F7 (legacy address)
+            ld      b,$0B
+Draw_Maze_Cell_Loop: ; L17F9 (legacy address)
+            ld      a,(hl)
             inc     hl
             exx
             call    Draw_Maze_Cell_And_Advance
@@ -4114,10 +4115,10 @@ L17F9:      ld      a,(hl)
             exx
             call    Draw_Maze_Lower_Left_Cell
             ld      hl,L2D43
-Draw_Maze_Lower_Left_Cell:
-L1812:      xor     a
-Draw_Maze_Cell_And_Advance:
-L1813:      push    hl
+Draw_Maze_Lower_Left_Cell: ; L1812 (legacy address)
+            xor     a
+Draw_Maze_Cell_And_Advance: ; L1813 (legacy address)
+            push    hl
             call    Draw_Maze_Cell_At_HL
             pop     hl
             ld      de,L0006
@@ -4126,8 +4127,8 @@ L1813:      push    hl
 ;
 ; Select the normal blue maze color when no special actor is active, or the
 ; alternate red expansion color otherwise, then enable Magic EXPAND+OR.
-Configure_Maze_Draw_Mode:
-L181D:      di
+Configure_Maze_Draw_Mode: ; L181D (legacy address)
+            di
             ld      a,(LD1EB)
             and     a
             ld      a,$0C
@@ -4140,13 +4141,13 @@ L1828:      out     (XPAND),a
 ; Draw fixed vertical and horizontal boundary segments.
 Draw_Fixed_Maze_Boundaries:
             call    Configure_Maze_Draw_Mode
-            ld      hl,L30DD
+            ld      hl,Service_Actor_Entry_Movement
             ld      de,L18D0
             ld      c,$2F
             call    Pattern_Board_Draw_Vertical_Line
             ld      hl,L30F4
             call    Pattern_Board_Draw_Vertical_Line
-            ld      hl,L30DD
+            ld      hl,Service_Actor_Entry_Movement
             call    L184C
             ld      hl,$3F8D
 L184C:      ld      a,$FF
@@ -4155,19 +4156,19 @@ L1850:      ld      (hl),a
             inc     hl
             djnz    L1850
             ret
-Draw_Maze_Cell_Bottom_Only:
-L1855:      ld      a,$0D
+Draw_Maze_Cell_Bottom_Only: ; L1855 (legacy address)
+            ld      a,$0D
             jr      Draw_Maze_Cell_At_HL
-Draw_Maze_Cell_Horizontal_Only:
-L1859:      ld      a,$0C
+Draw_Maze_Cell_Horizontal_Only: ; L1859 (legacy address)
+            ld      a,$0C
             jr      Draw_Maze_Cell_At_HL
-Draw_Maze_Cell_Top_Only:
-L185D:      ld      a,$0E
+Draw_Maze_Cell_Top_Only: ; L185D (legacy address)
+            ld      a,$0E
 
 ; Draw one 24-by-24-pixel maze cell at Magic-RAM destination HL.  A is the
 ; four-bit opening mask: clear bits draw left, right, top, and bottom walls.
-Draw_Maze_Cell_At_HL:
-L185F:      bit     2,a
+Draw_Maze_Cell_At_HL: ; L185F (legacy address)
+            bit     2,a
             jr      nz,L186B
             ex      af,af'
             ld      de,L18D2
@@ -4189,16 +4190,16 @@ L187D:      bit     0,a
             ret     nz
             ld      de,Load_Palette_Colors_Loop
             add     hl,de
-Draw_Maze_Horizontal_Wall:
-L1889:      push    hl
+Draw_Maze_Horizontal_Wall: ; L1889 (legacy address)
+            push    hl
             call    Draw_Maze_Horizontal_Six_Bytes
             ld      de,L004B
             add     hl,de
             call    Draw_Maze_Horizontal_Six_Bytes
             pop     hl
             ret
-Draw_Maze_Horizontal_Six_Bytes:
-L1896:      ld      (hl),$FF
+Draw_Maze_Horizontal_Six_Bytes: ; L1896 (legacy address)
+            ld      (hl),$FF
             inc     hl
             ld      (hl),$FF
             inc     hl
@@ -4223,8 +4224,8 @@ L1896:      ld      (hl),$FF
 ;*****************************************************************************
 ;
 
-Pattern_Board_Draw_Vertical_Line:
-L18A8:      ld      a,$22               ; %00100010 = Set PBEXP (Expand Mode) and PBFLOP (Horizontal Flop)
+Pattern_Board_Draw_Vertical_Line: ; L18A8 (legacy address)
+            ld      a,$22               ; %00100010 = Set PBEXP (Expand Mode) and PBFLOP (Horizontal Flop)
             out     (PBSTAT),a          ; Output to Pattern Board Status port
             ld      a,e
             out     (PBLINADRL),a       ; Set Source Address LSB
@@ -4299,8 +4300,8 @@ L1903:      ld      hl,Radar_Line_Pattern_C
 ; Pattern Board rectangle blit used by the fixed radar/grid builder.
 ; Inputs: DE = source, HL = destination, B = width in bytes, C = height.
 ; The destination modulo is derived as $50-B for the 80-byte screen stride.
-Pattern_Board_Blit_Rectangle:
-L191B:      ld      a,$22
+Pattern_Board_Blit_Rectangle: ; L191B (legacy address)
+            ld      a,$22
             out     (PBSTAT),a
             ld      a,e
             out     (PBLINADRL),a
@@ -4538,8 +4539,8 @@ Expand_Selected_Maze:
             ld      b,(hl)
             ld      hl,Maze_Expansion_Prebase
             ld      a,$06
-Expand_Selected_Maze_Row:
-L1A90:      ex      af,af'
+Expand_Selected_Maze_Row: ; L1A90 (legacy address)
+            ex      af,af'
             ld      de,L0006
             add     hl,de
             push    hl
@@ -4561,26 +4562,26 @@ L1A90:      ex      af,af'
             dec     a
             jr      nz,Expand_Selected_Maze_Row
             ret
-Expand_Maze_High_Nibble:
-L1AB4:      ld      a,(bc)
+Expand_Maze_High_Nibble: ; L1AB4 (legacy address)
+            ld      a,(bc)
             rrca
             rrca
             rrca
             rrca
             jr      Expand_Maze_Nibble_And_Mirror
-Expand_Maze_Low_Nibble:
-L1ABB:      ld      a,(bc)
+Expand_Maze_Low_Nibble: ; L1ABB (legacy address)
+            ld      a,(bc)
             inc     bc
-Expand_Maze_Nibble_And_Mirror:
-L1ABD:      and     $0F
+Expand_Maze_Nibble_And_Mirror: ; L1ABD (legacy address)
+            and     $0F
             ld      (hl),a
             and     $0C
             ld      a,(hl)
             inc     hl
             jp      pe,Store_Mirrored_Maze_Cell
             xor     $0C
-Store_Mirrored_Maze_Cell:
-L1AC9:      dec     de
+Store_Mirrored_Maze_Cell: ; L1AC9 (legacy address)
+            dec     de
             ld      (de),a
             ret
 
@@ -5019,10 +5020,10 @@ Repeat_Game_Service_Command:
             push    hl
             ld      ix,P1_Actor_Record
             call    L21B8
-            call    L2259
-            call    L2132
+            call    Read_Player_2_Or_Automatic_Input
+            call    Check_Player_Against_Enemy_Actors
             call    Advance_Actor_Animation
-            call    L2D9A
+            call    Service_Actor_Movement
             ld      a,(LD1DF)
             and     a
 L1F90:      call    z,L231F
@@ -5032,12 +5033,12 @@ L1F94:      bit     1,(hl)
             res     1,(hl)
             push    hl
             ld      ix,P2_Actor_Record
-            call    L2274
+            call    Read_Player_1_Or_Automatic_Input
             ld      a,$01
             ld      (LD1DA),a
-            call    L2132
+            call    Check_Player_Against_Enemy_Actors
             call    Advance_Actor_Animation
-            call    L2D9A
+            call    Service_Actor_Movement
             xor     a
             ld      (LD1DA),a
             ld      a,(LD1DF)
@@ -5064,7 +5065,7 @@ L1FD4:      push    af
             call    Select_Enemy_Record_IX
             call    Update_Enemy_Direction_State
             call    Advance_Actor_Animation
-            call    L2D9A
+            call    Service_Actor_Movement
             pop     af
             dec     a
             dec     a
@@ -5081,7 +5082,7 @@ L1FF7:      push    af
             call    Select_Enemy_Record_IX
 L2001:      call    Update_Enemy_Direction_State
 L2004:      call    Advance_Actor_Animation
-            call    L2D9A
+            call    Service_Actor_Movement
             pop     af
             dec     a
 L200C:      dec     a
@@ -5252,17 +5253,19 @@ L2123:      ld      a,(ix+$00)
             ld      (hl),$14
             jp      L2342
             nop
-L2132:      push    iy
+; Preserve interpreter IY while checking all six enemy records against IX.
+Check_Player_Against_Enemy_Actors:      push    iy
             ld      a,$06
 L2136:      push    af
             call    Select_Enemy_Record_IY
-            call    L2144
+            call    Check_Player_Enemy_Proximity
             pop     af
             dec     a
             jr      nz,L2136
             pop     iy
             ret
-L2144:      ld      a,(ix+$00)
+; Filter actor state, compare coordinate deltas within 14 units, then mark death or correct position.
+Check_Player_Enemy_Proximity:      ld      a,(ix+$00)
             and     $98
             cp      $80
             ret     nz
@@ -5296,7 +5299,7 @@ L2174:      ld      a,h
             inc     h
             cpl
 L2181:      cp      $0E
-            jp      c,L0D4C
+            jp      c,Mark_Actor_For_Death
             ld      a,b
             cpl
             ld      b,a
@@ -5407,7 +5410,8 @@ L2244:      call    Select_Enemy_Record_IY
             pop     iy
             ret
             nop
-L2259:
+; Use automatic input unless two-player mode selects physical port P2.
+Read_Player_2_Or_Automatic_Input:
             ld      a,(P2_Auto_Input_State)
             ld      d,a
             ld      a,(Game_Mode)
@@ -5415,12 +5419,13 @@ L2259:
             jr      nz,L226F
             in      a, (P2PORT)
             ld      hl,LD04A
-            call    L228E
+            call    Decode_Player_Control_And_Fire
             call    c,L289D
 L226F:      ld      a,d
             ld      (P2_Input_State),a
             ret
-L2274:
+; Use automatic input in attract mode, otherwise sample physical port P1.
+Read_Player_1_Or_Automatic_Input:
             ld      a,(P1_Auto_Input_State)
             ld      d,a
             ld      a,(Game_Mode)
@@ -5428,12 +5433,13 @@ L2274:
             jr      z,L2289
             in      a, (P1PORT)
             ld      hl,LD04B
-            call    L228E
+            call    Decode_Player_Control_And_Fire
             call    c,L289D
 L2289:      ld      a,d
             ld      (P1_Input_State),a
             ret
-L228E:      cpl
+; Invert active-low inputs, mask six control bits and service the fire delay.
+Decode_Player_Control_And_Fire:      cpl
             and     $3F
             ld      d,a
             bit     3,(ix+$00)
@@ -6030,7 +6036,8 @@ L26CE:      sub     $07
             ld      (hl),a
             call    Speech_Request_Entry
 L26E8:      ld      d,(ix+$02)
-L26EB:      call    Random_Byte
+; Generate 24-unit grid coordinates and reject positions close to either player.
+Choose_Random_Enemy_Spawn_Position:      call    Random_Byte
             and     $07
             inc     a
             ld      b,a
@@ -6042,12 +6049,12 @@ L26F3:      add     a,$18
             sub     c
             add     a,$18
             cp      $30
-            jr      c,L26EB
+            jr      c,Choose_Random_Enemy_Spawn_Position
             ld      a,(LD078)
             sub     c
             add     a,$18
             cp      $30
-            jr      c,L26EB
+            jr      c,Choose_Random_Enemy_Spawn_Position
 L270C:      call    Random_Byte
             and     $03
             inc     a
@@ -6073,7 +6080,7 @@ L272D:      ld      a,c
             xor     a
 L2735:      ld      (LD1EA),a
             ld      (ix+$24),$1E
-            jp      L2A0B
+            jp      Initialize_Enemy_Actor_Record
             nop
 L2740:      ld      a,(LD1C9)
             and     a
@@ -6391,7 +6398,7 @@ L2991:      ex      de,hl
             dec     (hl)
 L2998:      ld      de,L200C
             ld      ix,Enemy_1_Actor_Record
-            jp      L2A0B
+            jp      Initialize_Enemy_Actor_Record
 L29A2:      call    Random_Byte
             and     $03
             ret     z
@@ -6457,7 +6464,8 @@ L29FC:      add     a,(hl)
 L2A08:      inc     hl
             add     a,(hl)
             ld      b,a
-L2A0B:      push    ix
+; Initialize IX record from D=type, C=X, B=Y, E=initial state; mark active.
+Initialize_Enemy_Actor_Record:      push    ix
             pop     hl
             inc     hl
             ld      (hl),$00
@@ -6788,7 +6796,7 @@ Post_Worluk_Entry_Sound:
             ld      hl,LD1E8
             inc     (hl)
             ld      de,$010C
-            jp      L26EB
+            jp      Choose_Random_Enemy_Spawn_Position
 L2C78:      ld      a,(P1_Actor_Record)
             ld      hl,P2_Actor_Record
             or      (hl)
@@ -6944,7 +6952,8 @@ Check_All_Player_Lives_Exhausted:      ld      a,(Game_Mode)
             ld      (LD1D9),a
             ret
             nop
-L2D9A:      ld      a,(Gameplay_Processing_Enabled)
+; Gate on gameplay state and actor flags; evaluate directions and service movement.
+Service_Actor_Movement:      ld      a,(Gameplay_Processing_Enabled)
             and     a
             ret     z
             ld      a,(ix+$00)
@@ -6955,7 +6964,7 @@ L2D9A:      ld      a,(Gameplay_Processing_Enabled)
             bit     7,(ix+$08)
             ret     nz
             bit     4,b
-            jp      nz,L30DD
+            jp      nz,Service_Actor_Entry_Movement
             ld      a,(ix+$1c)
             and     a
             jr      z,L2DBB
@@ -6963,11 +6972,11 @@ L2D9A:      ld      a,(Gameplay_Processing_Enabled)
 L2DBB:      ld      a,(ix+$01)
             and     $0F
             ld      (ix+$01),a
-            call    L2E4F
+            call    Evaluate_Actor_Maze_Direction
             ld      a,(ix+$01)
             and     $F0
             ret     nz
-            call    L2E4F
+            call    Evaluate_Actor_Maze_Direction
             bit     2,(ix+$07)
             ret     nz
             ld      a,(ix+$01)
@@ -7031,9 +7040,10 @@ L2E41:      call    L2E4C
             ld      a,(ix+$01)
             and     $F0
             ret     nz
-            jr      L2E4F
+            jr      Evaluate_Actor_Maze_Direction
 L2E4C:      ld      (ix+$01),c
-L2E4F:      ld      c,$00
+; Evaluate requested direction bits against cell openings and coordinate alignment.
+Evaluate_Actor_Maze_Direction:      ld      c,$00
             exx
             call    L30D6
             ld      a,(ix+$01)
@@ -7387,7 +7397,8 @@ L30D5:      inc     hl
 L30D6:      ld      e,(ix+$04)
             ld      d,(ix+$06)
             ret
-L30DD:      ld      c,$01
+; Move entry actor vertically, then clear entry flag and update life display.
+Service_Actor_Entry_Movement:      ld      c,$01
             exx
             ld      a,(ix+$06)
             cp      $79
@@ -8497,23 +8508,23 @@ THORWOR_3_UP:
 ; The primary Astrocade custom I/O IC uses $10-$17 / block port $18; the
 ; secondary custom I/O IC uses $50-$57 / block port $58.
 ;*****************************************************************************
-Sound_Service_Entry:
-L8000:      jp      Service_Sound_And_Speech ; $8000 periodic service
-Sound_Request_Dispatch_Entry:
-L8003:      jp      Dispatch_Sound_Requests ; $8003 request/stream dispatcher
+Sound_Service_Entry: ; L8000 (legacy address)
+            jp      Service_Sound_And_Speech ; $8000 periodic service
+Sound_Request_Dispatch_Entry: ; L8003 (legacy address)
+            jp      Dispatch_Sound_Requests ; $8003 request/stream dispatcher
 Sound_Reset_All_Entry:
-L8006:
+; L8006 (legacy address)
             jp      Init_All_Sound_Engines ; $8006 sound initialization / speech-queue validation
 Speech_Request_Entry:
-L8009:
+; L8009 (legacy address)
             jp      Queue_Speech_Request
 Speech_Queue_Validate_Entry:
-L800C:
+; L800C (legacy address)
             jp      Validate_Speech_Queue_State
 
 ; If bit 7 is set, negate A and clear bit 7; otherwise return A unchanged.
-Normalize_Signed_Modulator_Value:
-L800F:      bit     7,a
+Normalize_Signed_Modulator_Value: ; L800F (legacy address)
+            bit     7,a
             jp      p,L8018
             neg
             res     7,a
@@ -8527,8 +8538,8 @@ L8018:      ret
 ; +$03 through +$10, transfers eight zero bytes to the sound registers, and
 ; clears the 42-byte modulator area immediately preceding the record.
 ;*****************************************************************************************
-Reset_Sound_Engine_Record:
-L8019:      ld      hl,L0011
+Reset_Sound_Engine_Record: ; L8019 (legacy address)
+            ld      hl,L0011
             add     hl,de
             ld      (hl),$01            ; (DE+17) = 1
 
@@ -8590,8 +8601,8 @@ L8019:      ld      hl,L0011
 ; selected boundary, and bit 5 sets SNDREC_STREAM_READY when the completion
 ; count expires. The resulting parameter value returns in B.
 ;*****************************************************************************************
-Update_Sound_Modulator_Slot:
-L8049:      push    iy
+Update_Sound_Modulator_Slot: ; L8049 (legacy address)
+            push    iy
             pop     hl
             add     hl,de
             dec     (hl)
@@ -8721,8 +8732,8 @@ L80E4:      ret
 ; I/O block port $18 or $58. Memory addresses $D246-$D2BD and I/O ports
 ; $10-$18/$50-$58 are separate Z80 address spaces.
 ;*****************************************************************************************
-Service_Sound_Engine_Record:
-L80E6:      xor     a
+Service_Sound_Engine_Record: ; L80E6 (legacy address)
+            xor     a
             cp      (iy+$11)
             jp      nz,L81C5
             cp      (iy+$10)
@@ -9177,8 +9188,8 @@ Sound_Stream_Op_Jump:
 ; ($10-$17/$50-$57). The OUT updates hardware immediately; the following RAM
 ; write mirrors the same value into record +$04..+$0B so periodic modulation and
 ; later OTIR block output operate on a coherent software register image.
-Sound_Write_Register_From_Stream:
-L8325:      push    iy
+Sound_Write_Register_From_Stream: ; L8325 (legacy address)
+            push    iy
             pop     de
             push    hl
             ld      c,a
@@ -9252,22 +9263,22 @@ Sound_Stream_Op_Tone_B:                 ; opcode $12 -> $12 / $52
             ld      hl,L0009
             jp      Sound_Write_Register_From_Stream
 
-Sound_Stream_Op_Tone_C:                 ; opcode $13 -> $13 / $53
-L8385:      ld      a,(hl)
+Sound_Stream_Op_Tone_C:                 ; opcode $13 -> $13 / $53 ; L8385 (legacy address)
+            ld      a,(hl)
             inc     hl
             exx
             ld      b,$05
             ld      hl,L0008
             jp      Sound_Write_Register_From_Stream
 
-Sound_Stream_Op_Reset_Engine:           ; opcode $03
-L8390:      exx
+Sound_Stream_Op_Reset_Engine:           ; opcode $03 ; L8390 (legacy address)
+            exx
             push    iy
             pop     de
             jp      Reset_Sound_Engine_Record
 
-Sound_Stream_Op_Yield:                  ; opcodes $00 and $0B-$0F
-L8397:      ld      a,$01
+Sound_Stream_Op_Yield:                  ; opcodes $00 and $0B-$0F ; L8397 (legacy address)
+            ld      a,$01
             ret
 
 Sound_Stream_Op_Wait:                   ; opcode $01
@@ -9388,8 +9399,8 @@ Sound_Stream_Op_Set_Record_Flag_0C:     ; opcode $08: enable slot-5-to-slot-4 co
 ; Opcodes $00 and $0B-$0F share the yield handler. Opcodes $10-$17 map one-to-one
 ; to the eight Astrocade output registers TONMO through VOLN.
 ;*****************************************************************************************
-Sound_Stream_Opcode_Table:
-L8407:      DW      Sound_Stream_Op_Yield                  ; $00
+Sound_Stream_Opcode_Table: ; L8407 (legacy address)
+            DW      Sound_Stream_Op_Yield                  ; $00
             DW      Sound_Stream_Op_Set_Delay_And_Yield    ; $01
             DW      Sound_Stream_Op_Jump                   ; $02
             DW      Sound_Stream_Op_Reset_Engine           ; $03
@@ -9427,8 +9438,8 @@ L8407:      DW      Sound_Stream_Op_Yield                  ; $00
 ; next stream pointer, clears STREAM_READY, and yields. Opcodes >= $18 are
 ; redirected to the $8740 fallback stream, whose first byte is reset opcode $03.
 ;*****************************************************************************************
-Decode_Sound_Stream_Commands:
-L8437:      ld      a,(iy+$11)
+Decode_Sound_Stream_Commands: ; L8437 (legacy address)
+            ld      a,(iy+$11)
             or      a
             jr      z,L846F
             ld      l,(iy+$01)
@@ -9465,8 +9476,8 @@ L8462:      or      a
 Sound_Stream_Decode_Return:
 L846F:      ret
 ; Count active-low bits in A and return eight times that count in A.
-Scale_Diagnostic_Active_Low_Bits:
-L8470:      xor     $FF
+Scale_Diagnostic_Active_Low_Bits: ; L8470 (legacy address)
+            xor     $FF
             ld      b,a
             xor     a
             ld      de,L0008
@@ -9485,8 +9496,8 @@ L8477:      rl      b
 ; Astrocade custom I/O IC sound generators from system/control/DIP input patterns
 ; and continues servicing speech.
 ;*****************************************************************************************
-Service_Diagnostic_Sound_Test:
-L8481:      ld      bc,L3010
+Service_Diagnostic_Sound_Test: ; L8481 (legacy address)
+            ld      bc,L3010
             out     (c),b
             ld      c,$50
             out     (c),b
@@ -9553,8 +9564,8 @@ L84EB:      out     (c),b
 ;   IY=$D270 -> modulators $D246-$D26F -> block port $18 -> IC $10-$17
 ;   IY=$D2AC -> modulators $D282-$D2AB -> block port $58 -> IC $50-$57
 ;*****************************************************************************************
-Service_Sound_And_Speech:
-L84F2:      ld      a,(Game_Mode)
+Service_Sound_And_Speech: ; L84F2 (legacy address)
+            ld      a,(Game_Mode)
             or      a
             jr      nz,L8501
             in      a, (COINPORT)       ;
@@ -9589,8 +9600,8 @@ L851C:      ret
 ; Accepted installs reset that engine, mark stream decoding active, store the
 ; new priority, and set the stream pointer.
 ;*****************************************************************************************
-Install_Sound_Stream:
-L851D:      ld      a,d
+Install_Sound_Stream: ; L851D (legacy address)
+            ld      a,d
             cp      (iy+$03)
             jr      c,L8537
             push    iy
@@ -9655,8 +9666,8 @@ L8537:      ret
 ;     B2 S:$8AF3 p1 WIZARD FIRE
 ;     B3 P:$8B2E/S:$8B5D p1 WORLUK ESCAPED   B4-B7 ignored
 ;*****************************************************************************************
-Dispatch_Sound_Request_2:
-L8538:      ld      hl,Sound_Request_2
+Dispatch_Sound_Request_2: ; L8538 (legacy address)
+            ld      hl,Sound_Request_2
             ld      a,(hl)
             or      a
             jr      z,L8582
@@ -9692,8 +9703,8 @@ L8538:      ld      hl,Sound_Request_2
             jp      c,Install_Sound_Stream
 Dispatch_Sound_Request_2_Return:
 L8582:      ret
-Dispatch_Sound_Request_3:
-L8583:      ld      hl,Sound_Request_3
+Dispatch_Sound_Request_3: ; L8583 (legacy address)
+            ld      hl,Sound_Request_3
             ld      a,(hl)
             ld      (hl),$00
             ld      iy,Primary_Sound_Engine_Record
@@ -9734,8 +9745,8 @@ L85D9:      rra                         ; R3.B6 ignored
             ld      hl,Sound_Stream_R3_B7_Primary
             jp      c,Install_Sound_Stream
             ret
-Dispatch_Sound_Request_4:
-L85E8:      ld      hl,Sound_Request_4
+Dispatch_Sound_Request_4: ; L85E8 (legacy address)
+            ld      hl,Sound_Request_4
             ld      a,(hl)
             ld      (hl),$00
             ld      iy,Primary_Sound_Engine_Record
@@ -9772,8 +9783,8 @@ L863A:      ret
             call    Install_Sound_Stream
             ld      d,$00
             ret
-Dispatch_Sound_R1_B0:
-L8643:      call    Init_All_Sound_Engines
+Dispatch_Sound_R1_B0: ; L8643 (legacy address)
+            call    Init_All_Sound_Engines
             ld      iy,Primary_Sound_Engine_Record
             ld      d,$00
             ld      hl,Sound_Stream_R1_B0_Primary
@@ -9781,8 +9792,8 @@ L8643:      call    Init_All_Sound_Engines
             ld      iy,Secondary_Sound_Engine_Record
             ld      hl,Sound_Stream_R1_B0_Secondary
             jp      Install_Sound_Stream
-Dispatch_Sound_R1_B4:
-L865C:      call    Init_All_Sound_Engines
+Dispatch_Sound_R1_B4: ; L865C (legacy address)
+            call    Init_All_Sound_Engines
             ld      d,$00
             ld      iy,Primary_Sound_Engine_Record
             ld      hl,Sound_Stream_R1_B4_Primary
@@ -9790,28 +9801,28 @@ L865C:      call    Init_All_Sound_Engines
             ld      iy,Secondary_Sound_Engine_Record
             ld      hl,Sound_Stream_R1_B4_Secondary
             jp      Install_Sound_Stream
-Dispatch_Sound_R1_B5_Coin_Up:
-L8675:      ld      iy,Primary_Sound_Engine_Record
+Dispatch_Sound_R1_B5_Coin_Up: ; L8675 (legacy address)
+            ld      iy,Primary_Sound_Engine_Record
             ld      d,$00
             ld      hl,Sound_Stream_R1_B5_Primary
             jp      Install_Sound_Stream
-Dispatch_Sound_R1_B1:
-L8681:      call    Init_All_Sound_Engines
+Dispatch_Sound_R1_B1: ; L8681 (legacy address)
+            call    Init_All_Sound_Engines
             ld      iy,Primary_Sound_Engine_Record
             ld      hl,Sound_Stream_R1_B1_Primary
             call    Install_Sound_Stream
             ld      iy,Secondary_Sound_Engine_Record
             ld      hl,Sound_Stream_R1_B1_Secondary
             jp      Install_Sound_Stream
-Dispatch_Sound_R1_B3:
-L8698:      call    Init_All_Sound_Engines
+Dispatch_Sound_R1_B3: ; L8698 (legacy address)
+            call    Init_All_Sound_Engines
             ld      iy,Primary_Sound_Engine_Record
             ld      d,$00
             ld      hl,Sound_Stream_R1_B3_Primary
             call    Install_Sound_Stream
             ret
-Dispatch_Sound_R1_B2:
-L86A8:      call    Init_All_Sound_Engines
+Dispatch_Sound_R1_B2: ; L86A8 (legacy address)
+            call    Init_All_Sound_Engines
             ld      iy,Secondary_Sound_Engine_Record
             ld      hl,Sound_Stream_R1_B2_Secondary
             ld      d,$00
@@ -9833,8 +9844,8 @@ L86A8:      call    Init_All_Sound_Engines
 ;   B2 P:$8741/S:$8772 p0   B3 P:$8981 p0
 ;   B4 P:$8A0C/S:$8A27 p0   B5 P:$8971 p0 (coin request)
 ;*****************************************************************************************
-Dispatch_Sound_Requests:
-L86C1:      ld      a,(Sound_Service_Enabled)
+Dispatch_Sound_Requests: ; L86C1 (legacy address)
+            ld      a,(Sound_Service_Enabled)
             or      a
             jr      z,L8717
             push    iy
@@ -9866,8 +9877,8 @@ Dispatch_Sound_Request_Banks_2_4:
 L86FE:      call    Dispatch_Sound_Request_2
             call    Dispatch_Sound_Request_3
             call    Dispatch_Sound_Request_4
-Decode_Installed_Sound_Streams:
-L8707:      ld      iy,Primary_Sound_Engine_Record
+Decode_Installed_Sound_Streams: ; L8707 (legacy address)
+            ld      iy,Primary_Sound_Engine_Record
             call    Decode_Sound_Stream_Commands
             ld      iy,Secondary_Sound_Engine_Record
             call    Decode_Sound_Stream_Commands
@@ -9897,13 +9908,13 @@ L8717:      ret
 ;*****************************************************************************************
 ; @sound data address=$8740
 Sound_Stream_Invalid_Fallback:
-L8740:
+; L8740 (legacy address)
             DB      $03                 ; $03 RESET_ENGINE fallback command
 ; @sound stream address=$8741 engine=primary request=R1_B2 priority=0
 Sound_Stream_R1_B2_Primary:
 ; @sound stream address=$8741 engine=primary request=R2_B7 priority=1
 Sound_Stream_R2_B7_Primary:
-L8741:
+; L8741 (legacy address)
             DB      $13,$34,$12,$A8,$11,$FD,$10,$A7,$04,$F9,$FF,$B1
             DB      $A7,$05,$03,$55,$55,$04,$D6,$FF,$55,$06,$FF,$01
             DB      $17,$01,$05,$D6,$FF,$01,$16,$FF,$15,$0F,$04,$F2
@@ -9911,11 +9922,11 @@ L8741:
             DB      $00
 ; @sound stream address=$8772 engine=secondary request=R1_B2 priority=0
 Sound_Stream_R1_B2_Secondary:
-L8772:
+; L8772 (legacy address)
             DB      $13,$6A,$12,$96,$11,$B2,$02,$47,$87
 ; @sound stream address=$877B engine=primary request=R3_B7 priority=1
 Sound_Stream_R3_B7_Primary:
-L877B:
+; L877B (legacy address)
             DB      $10,$10,$04,$F9,$FF,$A0,$10,$04,$21,$01,$01,$13
 L8787:
             DB      $29,$12,$34,$11,$3E,$14
@@ -9930,7 +9941,7 @@ L878D:
             DB      $12,$54,$11,$5E,$01,$08,$02,$99,$87
 ; @sound stream address=$87EA engine=secondary request=R2_B2 priority=1
 Sound_Stream_R2_B2_Secondary:
-L87EA:
+; L87EA (legacy address)
             DB      $10,$A0,$04,$F9
 L87EE:
             DB      $FF,$A0,$10,$FC,$21,$01,$01
@@ -9949,19 +9960,19 @@ L881F:
             DB      $1B,$11,$17,$02,$07,$88
 ; @sound stream address=$8825 engine=secondary request=R2_B4 priority=0
 Sound_Stream_R2_B4_Secondary:
-L8825:
+; L8825 (legacy address)
             DB      $04,$F9,$FF,$20,$04,$FE,$23,$02,$01,$05,$F9,$FF
             DB      $02,$13,$13,$12,$0D,$11,$0B,$02,$07,$88
 ; @sound stream address=$883B engine=secondary request=R2_B3 priority=0
 Sound_Stream_R2_B3_Secondary:
-L883B:
+; L883B (legacy address)
             DB      $04,$F9,$FF,$20,$02,$FE,$23
 L8842:
             DB      $01,$01,$05,$F9,$FF,$03,$13,$0A,$12,$08,$11,$06
             DB      $02,$07,$88
 ; @sound stream address=$8851 engine=secondary request=R3_B2_B3 priority=0
 Sound_Stream_R3_B2_B3_Secondary:
-L8851:
+; L8851 (legacy address)
             DB      $13,$2C,$12,$14,$11,$0F,$10,$10,$05,$F9,$FF,$02
             DB      $04,$F9
 L885F:
@@ -9976,7 +9987,7 @@ L887A:
 ; The dispatcher installs this bytecode entry in the secondary engine.
 ; @sound stream address=$887B engine=secondary request=R2_B1 priority=0
 Sound_Stream_R2_B1_Secondary:
-L887B:
+; L887B (legacy address)
             DB      $10,$18,$04,$F9,$FF,$18,$02,$FE,$21
 L8884:
             DB      $01,$01,$13,$27,$12,$46,$11,$7E,$05,$F9,$FF,$01
@@ -9994,7 +10005,7 @@ L88BB:
             DB      $01,$00,$03
 ; @sound stream address=$88E2 engine=primary request=R4_B0 priority=2
 Sound_Stream_R4_B0_Primary:
-L88E2:
+; L88E2 (legacy address)
             DB      $01,$02,$13,$2A,$12,$18,$11,$06,$10,$30,$04,$F9
             DB      $FF,$30,$20
 L88F1:
@@ -10003,7 +10014,7 @@ L88FC:
             DB      $02,$01,$04,$04,$16,$FF,$15,$1F,$00
 ; @sound stream address=$8905 engine=secondary request=R4_B0 priority=2
 Sound_Stream_R4_B0_Secondary:
-L8905:
+; L8905 (legacy address)
             DB      $13,$64,$12,$50,$11,$3C,$02,$EA,$88,$10,$20,$13
 ; @sound stream label=Sound_Stream_R3_B1_Secondary address=$890E engine=secondary request=R3_B1 priority=0
 L8911:
@@ -10013,7 +10024,7 @@ L8911:
 ; Handle_Actor_Death. The dispatcher installs this secondary stream at $8928.
 ; @sound stream address=$8928 engine=secondary request=R2_B0 priority=1
 Sound_Stream_R2_B0_Secondary:
-L8928:
+; L8928 (legacy address)
             DB      $10,$28,$17,$84,$04,$DD,$FF
 L892F:
             DB      $84,$0A,$FF,$03,$01,$01,$16,$CC,$15,$0C,$14,$83
@@ -10028,11 +10039,11 @@ L8969:
             DB      $04,$F2,$FF,$0F,$02,$FF,$03,$19,$19,$02,$54,$89
 ; @sound stream address=$8981 engine=primary request=R1_B3 priority=0
 Sound_Stream_R1_B3_Primary:
-L8981:
+; L8981 (legacy address)
             DB      $16,$22,$15,$12,$02,$54,$89
 ; @sound stream address=$8988 engine=secondary request=R2_B6 priority=0
 Sound_Stream_R2_B6_Secondary:
-L8988:
+; L8988 (legacy address)
             DB      $10,$20,$04,$F9,$FF,$20,$0C,$FF,$03,$02,$01,$16
             DB      $55,$15,$06,$13,$54,$12,$6A
 ; @sound stream label=Sound_Stream_R1_B5_Primary address=$8971 engine=primary request=R1_B5 priority=0
@@ -10040,7 +10051,7 @@ L899B:
             DB      $11,$FD,$01,$28,$03
 ; @sound stream address=$89A0 engine=primary request=R1_B1 priority=0
 Sound_Stream_R1_B1_Primary:
-L89A0:
+; L89A0 (legacy address)
             DB      $10,$30,$14
 L89A3:
             DB      $81,$16,$FC,$15,$0E,$13,$46
@@ -10048,12 +10059,12 @@ L89AA:
             DB      $12,$2C,$11,$FD,$00
 ; @sound stream address=$89AF engine=secondary request=R1_B1 priority=0
 Sound_Stream_R1_B1_Secondary:
-L89AF:
+; L89AF (legacy address)
             DB      $10,$30,$14,$81,$16,$FD,$15,$0E,$13,$7E,$12,$59
             DB      $11,$6A,$00
 ; @sound stream address=$89BE engine=primary request=R1_B0 priority=0
 Sound_Stream_R1_B0_Primary:
-L89BE:
+; L89BE (legacy address)
             DB      $10,$30,$16,$FE,$15,$0F,$14,$81,$13,$3E,$12,$A8
             DB      $11,$6A,$01,$42,$13,$37,$12,$70
 L89D2:
@@ -10063,7 +10074,7 @@ L89E1:
             DB      $A8,$11,$6A,$00
 ; @sound stream address=$89E5 engine=secondary request=R1_B0 priority=0
 Sound_Stream_R1_B0_Secondary:
-L89E5:
+; L89E5 (legacy address)
             DB      $10,$30,$14,$81,$16,$EE,$15,$0F,$13,$54,$12
 L89F0:
             DB      $6A,$11,$FD,$01,$42,$13,$5E,$12,$54,$11,$E1,$01
@@ -10071,21 +10082,21 @@ L89F0:
             DB      $7E,$11,$FD,$00
 ; @sound stream address=$8A0C engine=primary request=R1_B4 priority=0
 Sound_Stream_R1_B4_Primary:
-L8A0C:
+; L8A0C (legacy address)
             DB      $10,$30,$16,$EF,$15,$0F,$14,$81,$13,$70,$12
 L8A17:
             DB      $3E,$11,$A8,$01,$60,$13,$70,$12,$42,$11,$A8,$01
             DB      $58,$02,$BE,$89
 ; @sound stream address=$8A27 engine=secondary request=R1_B4 priority=0
 Sound_Stream_R1_B4_Secondary:
-L8A27:
+; L8A27 (legacy address)
             DB      $10,$30,$14,$81,$16,$EF,$15,$0F,$13,$4F,$12,$34
             DB      $11,$5E,$01,$60,$13,$54,$12,$37,$11,$5E,$01
 L8A3E:
             DB      $58,$02,$E5,$89
 ; @sound stream address=$8A42 engine=secondary request=R3_B4 priority=0
 Sound_Stream_R3_B4_Secondary:
-L8A42:
+; L8A42 (legacy address)
             DB      $10,$14,$14,$48,$04,$F9,$FF,$14,$08,$FF,$23,$02
             DB      $03,$15,$28,$17,$20,$04,$DD,$FF,$54,$20,$04
 L8A59:
@@ -10096,12 +10107,12 @@ L8A69:
             DB      $01,$06,$03
 ; @sound stream address=$8A6C engine=secondary request=R3_B5 priority=1
 Sound_Stream_R3_B5_Secondary:
-L8A6C:
+; L8A6C (legacy address)
             DB      $13,$E0,$12,$C8,$11,$B6,$10,$14,$14,$48,$16,$88
             DB      $15,$28,$17,$20,$01,$20,$02,$42,$8A
 ; @sound stream address=$8A81 engine=primary request=R3_B5 priority=1
 Sound_Stream_R3_B5_Primary:
-L8A81:
+; L8A81 (legacy address)
             DB      $10,$09,$14,$48,$13,$E0,$12,$C8,$11,$B6,$16
 L8A8C:
             DB      $BB,$15,$0D,$01,$20,$04
@@ -10110,7 +10121,7 @@ L8A92:
             DB      $02,$62,$8A
 ; @sound stream address=$8AA1 engine=primary request=R3_B0 priority=1
 Sound_Stream_R3_B0_Primary:
-L8AA1:
+; L8AA1 (legacy address)
             DB      $04,$DD,$FF,$80,$00,$FE,$21,$01,$01,$17,$80,$10
             DB      $40,$13,$68,$12,$44,$11,$21,$05,$DD,$FF,$01,$15
             DB      $1F,$16,$EE,$00,$15,$2F,$05,$F9,$FF,$02,$06,$DD
@@ -10118,18 +10129,18 @@ L8AA1:
             DB      $80,$04,$EB,$FF,$BF,$80,$01,$01,$02,$02,$00,$03
 ; @sound stream address=$8ADD engine=secondary request=R3_B0 priority=1
 Sound_Stream_R3_B0_Secondary:
-L8ADD:
+; L8ADD (legacy address)
             DB      $13,$33,$12,$30,$11,$02,$01,$04,$04,$DD,$FF,$80
             DB      $00,$02,$21,$01,$01
 L8AEE:
             DB      $17,$00,$02,$AC,$8A
 ; @sound stream address=$8AF3 engine=secondary request=R4_B2 priority=1
 Sound_Stream_R4_B2_Secondary:
-L8AF3:
+; L8AF3 (legacy address)
             DB      $02,$B3,$88
 ; @sound stream address=$8AF6 engine=primary request=R4_B1 priority=1
 Sound_Stream_R4_B1_Primary:
-L8AF6:
+; L8AF6 (legacy address)
             DB      $10,$14,$14,$88,$13,$37,$12,$85,$11,$8D,$17,$00
             DB      $16,$AA,$15,$2A,$01,$28,$14,$00,$04,$F9
 L8B0C:
@@ -10137,12 +10148,12 @@ L8B0C:
             DB      $04,$01,$FF,$01,$30,$30,$00
 ; @sound stream address=$8B1F engine=secondary request=R4_B1 priority=1
 Sound_Stream_R4_B1_Secondary:
-L8B1F:
+; L8B1F (legacy address)
             DB      $10,$10,$14,$86,$13,$29,$12,$35,$11,$7E,$16,$99
             DB      $15,$29,$00
 ; @sound stream address=$8B2E engine=primary request=R4_B3 priority=1
 Sound_Stream_R4_B3_Primary:
-L8B2E:
+; L8B2E (legacy address)
             DB      $13,$A8,$12
 L8B31:
             DB      $1A,$11,$7E,$16,$DD,$15,$2D,$10,$1E,$17,$18,$14
@@ -10153,7 +10164,7 @@ L8B4E:
             DB      $07,$00,$03
 ; @sound stream address=$8B5D engine=secondary request=R4_B3 priority=1
 Sound_Stream_R4_B3_Secondary:
-L8B5D:
+; L8B5D (legacy address)
             DB      $13,$54,$12,$34,$11,$FD,$02,$34,$8B
 
 ; @sound end

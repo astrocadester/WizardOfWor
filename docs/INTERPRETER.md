@@ -118,6 +118,31 @@ The timer collector shifts expiration carries into its accumulator in scan order
 
 The source now names the scheduler, timer handlers, input services, enemy direction and animation entries, score/status refresh and game-over check. Actor field bit meanings remain subject to further analysis.
 
+## Actor Records and Movement
+
+Player records have a `$20`-byte stride; enemy records have a `$26`-byte stride. The enemy selectors use `$D06E` plus `index * $26` for one-based indices 1–6. IX selects the current actor; routines that temporarily use IY as an enemy pointer preserve the command-stream pointer on the stack.
+
+| Offset | Established role |
+| --- | --- |
+| `$00` | Actor flags: bit 7 active, bit 3 death/animation state, bit 4 entry movement |
+| `$01` | Direction/control state; low nibble receives requested directions |
+| `$02` | Actor type/state value, initialized from D |
+| `$03` | Animation countdown |
+| `$04` | X coordinate |
+| `$05` | Animation steps remaining |
+| `$06` | Y coordinate |
+| `$07` | Facing/frame state |
+| `$08` | Secondary state; bit 7 gates animation/movement |
+| `$13` | Projectile flags |
+| `$1D` | Pending death initialization |
+| `$23–$25` | Enemy-specific delay and saved type/state fields |
+
+The player/enemy proximity check at `$2144` tests both coordinate deltas against a 14-unit window. Enemy spawn selection uses 24-unit grid coordinates and rejects positions near both players. The entry movement handler at `$30DD` moves an actor vertically and then updates its life display. The exact remaining bit meanings require further evidence.
+
+## Assembler Compatibility
+
+The zmac 1.3 item-table overflow reported after pass 4 is addressed by removing 100 redundant, internally unreferenced legacy address aliases that immediately follow semantic labels. Their original addresses remain in comments. This pass adds no assembler symbols: the actor routine names replace existing labels. A build with the repository's zmac 1.3 is required to confirm the fix.
+
 ## Further Analysis
 
 Resolve the remaining numeric native handlers and annotate the reconstructed command sequences with their gameplay responsibilities. Compare the resulting execution contract with the recovered DNA TERSE interpreters. The present analysis is static and source-correlated; a full reachability analysis and runtime trace remain future work.
