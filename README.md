@@ -1,71 +1,32 @@
 # Wizard of Wor
 
-This project reconstructs the native Z80 source for **Wizard of Wor**, developed
-at Dave Nutting Associates and released by Midway Manufacturing in 1980. The
-source builds the seven populated 4 KB program ROMs byte for byte and packages
-them for MAME.
+This project is a byte-exact reconstruction and reverse-engineering baseline for **Wizard of Wor**, released by Dave Nutting Associates (DNA) / Midway in 1980.
 
 ![WoW marquee](images/wow-marquee.webp)
 
-Wizard of Wor is a one- or two-player maze shooter. Two Worriors can play at the
-same time, cooperating against the monsters or competing for points while they
-clear a sequence of increasingly difficult dungeons. Burwors, Garwors, and
-Thorwors fill the maze; later phases add Worluk and the Wizard himself. A radar
-at the bottom of the screen continues to track enemies after they become
-invisible.
+Wizard of Wor stands out as the only known DNA Z80-based commercial arcade game not developed in TERSE. Instead, DNA used a game-specific [threaded command interpreter](docs/INTERPRETER.md) to control the attract mode and gameplay sequences.
 
-The game runs on Dave Nutting Associates' Astrocade-derived arcade hardware: a
-Zilog Z80, a 16 KB packed-pixel framebuffer, the Astrocade Function Generator
-and pattern board, two Astrocade custom I/O chips with programmable sound
-generators, and a Votrax SC-01 speech synthesizer. An optional 4 KB X11 ROM
-supplies alternate text, coinage, font, and speech-table data for foreign sets.
+The game runs on DNA's Astrocade arcade hardware, utilizing the Zilog Z80, Magic System Function Generator, pattern board, dual Astrocade sound generators and Votrax SC-01 speech synthesizer.
 
-Wizard of Wor stands out among DNA's known Z80-based commercial arcade games
-as the only one not identified as a TERSE game. Instead, the game Bob Ogdon
-worked on uses a game-specific threaded command interpreter to control the
-attract mode and gameplay sequences. See the [interpreter analysis](docs/INTERPRETER.md)
-for how it works.
+The original game was designed and developed by:
 
-## Credits
+- Dave Nutting (Game Design)
+- Bob Ogdon (Game Design and Development)
+- Tom McHugh (Programming and Game Design)
 
 This repository builds on the disassembly by Commander Dave, aka tinymouse42.
 
-Development credits, based on contemporary and later interviews:
-
-- Dave Nutting Associates — development
-- Dave Nutting — original concept and design direction
-- Bob Ogdon — game design and development
-- Tom McHugh — programming and game design
-- Midway Manufacturing, a Bally company — arcade manufacture and release
-
-This repository preserves and documents the program through a buildable source reconstruction, including the resident English resources and optional X11 language projects.
-
-- **[ROM organization](#rom-organization)**  
-  Seven populated 4 KB program ROMs reproduce the verified reference hashes;
-  X8 is unpopulated.
-
-- **[Build](#build)**  
-  zmac assembles the combined image, splits the populated CPU ranges, and
-  packages a MAME archive.
-
-- **[Memory map](#memory-map)**  
-  ROM, split-access video, protected RAM, work RAM, the empty X8 window, and
-  optional X11 are mapped across the complete 64 KB address space.
-
-- **[RAM and I/O](#ram-and-io-ownership)**  
-  Actor state, maze data, persistent state, dual sound engines, the speech
-  queue, and both stack anchors are identified.
-
-- **[Sound](#sound-architecture)**  
-  Both Astrocade sound generators, their work-RAM engines, request bytes, and
-  ROM stream interpreter are documented.
-
-- **[Speech](#speech-architecture)**  
-  The 79 English fragments, 80 phrases, SC-01 playback path, queue, and X11
-  table contract are documented.
-
-- **[Reverse engineering](#reverse-engineering-status)**  
-  Reproducible areas and remaining source-analysis work are summarized.
+| | |
+| --- | --- |
+| [ROM identity](#rom-organization) | Seven 4 KB program ROMs reproduce the original CRC32/SHA1 values. |
+| [Build](#build) | Linux and Windows zmac build and MAME packaging. |
+| [Interpreter](docs/INTERPRETER.md) | 369 reconstructed commands, native handlers, scheduling and timer continuations. |
+| [Gameplay](#game-structure) | Dungeon progression, actor management, movement, collision and enemy behavior. |
+| [Memory map](#memory-map) | ROM, video RAM, protected RAM, work RAM and optional X11. |
+| [RAM and I/O](#ram-and-io-ownership) | Actor records, maze data, persistent state, sound and speech. |
+| [Sound](#sound-architecture) | Dual sound engines and their stream interpreter. |
+| [Speech](#speech-architecture) | 79 English fragments, 80 phrases, SC-01 playback and X11 resources. |
+| [Reverse engineering](#reverse-engineering-status) | Reconstructed subsystems and remaining research. |
 
 ## ROM organization
 
