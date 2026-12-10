@@ -28,7 +28,7 @@ for how it works.
 
 ## Credits
 
-This repository builds on the [Wizard of Wor disassembly](https://github.com/tinymouse42/Wizard_of_Wor_Disassembly) by Commander Dave (tinymouse42).
+This repository builds on the disassembly by Commander Dave, aka tinymouse42.
 
 Original game credits commonly identify:
 

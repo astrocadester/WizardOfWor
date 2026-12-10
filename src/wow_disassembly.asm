@@ -2671,7 +2671,7 @@ ATTRACT_COMMAND_STREAM:
             DW      Stream_Write_Word ; $0F7F
             DW      $0000
             DW      P1_Lives
-            DW      $18D5 ; $0F85
+            DW      Draw_Radar_Grid ; $0F85
             DW      Stream_Write_Byte ; $0F87
             DB      $0C
             DW      $D1E1
@@ -2725,7 +2725,7 @@ Attract_Stream_0FD2:
             DW      $11B1
             DW      $2D96
             DB      $0C
-            DW      $19D4 ; $0FDC
+            DW      Draw_Stored_Score_Tables ; $0FDC
             DW      Stream_Start_Timer_Group_1 ; $0FDE
             DB      $08
             DW      Attract_Stream_103E
@@ -2752,7 +2752,7 @@ Attract_Stream_0FF3:
             DB      $B9
             DB      $0C
 Attract_Stream_1007:
-            DW      $198F ; $1007
+            DW      Draw_Copyright_At_Record_Positions ; $1007
             DW      Enter_Nested_Command_Stream ; $1009
             DW      $1523
             DW      Stream_Jump_If_Nonzero ; $100D
@@ -2760,12 +2760,12 @@ Attract_Stream_1007:
             DW      Attract_Stream_10E6
             DW      Stream_Start_Timer_Group_2 ; $1013
             DB      $1E
-            DW      $1F61 ; $1016
+            DW      Repeat_Game_Service_Command ; $1016
             DW      Stream_Print_Buffer_With_Orientation ; $1018
             DB      $0F
             DW      $3719
             DW      $3A06
-            DW      $1994 ; $101F
+            DW      Draw_Coin_Prompt_At_Record_Positions ; $101F
             DW      Enter_Nested_Command_Stream ; $1021
             DW      $1523
             DW      Stream_Jump_If_Nonzero ; $1025
@@ -2773,7 +2773,7 @@ Attract_Stream_1007:
             DW      Attract_Stream_10E6
             DW      Stream_Start_Timer_Group_2 ; $102B
             DB      $1E
-            DW      $1F61 ; $102E
+            DW      Repeat_Game_Service_Command ; $102E
             DW      Stream_Jump ; $1030
             DW      Attract_Stream_0FF3
 Attract_Stream_1034:
@@ -2800,7 +2800,7 @@ Attract_Stream_1052:
             DW      Initialize_Interrupt_Vector_And_Palette ; $1054
             DW      Save_Persistent_Game_State ; $1056
             DW      Start_Foreground_Palette_Fade_Out ; $1058
-            DW      $1F61 ; $105A
+            DW      Repeat_Game_Service_Command ; $105A
             DW      Sys_Init ; $105C
             DW      Stream_Write_Word ; $105E
             DW      $0000
@@ -2878,7 +2878,7 @@ Attract_Stream_10B5:
             DB      $04
 Attract_Stream_10C7:
             DW      Start_Foreground_Palette_Fade_In ; $10C7
-            DW      $1E2F ; $10C9
+            DW      Initialize_Primary_Life_Display ; $10C9
             DW      Fetch_Sound_Request_From_Stream ; $10CB
             DB      $20
             DW      Stream_Jump_If_Zero ; $10CE
@@ -2891,7 +2891,7 @@ Attract_Stream_10D7:
             DW      $1523
             DW      Stream_Start_Timer_Group_2 ; $10DB
             DB      $02
-            DW      $1F61 ; $10DE
+            DW      Repeat_Game_Service_Command ; $10DE
             DW      Stream_Jump_If_Zero ; $10E0
             DW      Game_Mode
             DW      Attract_Stream_10D7
@@ -2915,9 +2915,9 @@ GAME_COMMAND_STREAM:
             DW      Stream_Jump_If_Nonzero ; $10FD
             DW      $D1D9
             DW      Game_Stream_12CD
-            DW      $1675 ; $1103
+            DW      Reset_Maze_Selection_When_Exhausted ; $1103
             DW      Save_Persistent_Game_State ; $1105
-            DW      $16A3 ; $1107
+            DW      Transfer_Dungeon_State_Byte ; $1107
             DW      Stream_Draw_Enlarged_Text ; $1109
             DB      $09
             DB      $AA
@@ -2944,7 +2944,7 @@ Game_Stream_112B:
             DB      $01
             DW      Stream_Start_Timer_Group_2 ; $112E
             DB      $78
-            DW      $1F61 ; $1131
+            DW      Repeat_Game_Service_Command ; $1131
             DW      Stream_Draw_Enlarged_Text ; $1133
             DB      $02
             DB      $AA
@@ -2953,9 +2953,9 @@ Game_Stream_112B:
             DW      $5D3F
             DW      Stream_Start_Timer_Group_2 ; $113D
             DB      $3C
-            DW      $1F61 ; $1140
+            DW      Repeat_Game_Service_Command ; $1140
             DW      Start_Foreground_Palette_Fade_Out ; $1142
-            DW      $1F61 ; $1144
+            DW      Repeat_Game_Service_Command ; $1144
             DW      Sys_Init ; $1146
             DW      Stream_Jump_If_Zero ; $1148
             DW      $D351
@@ -2984,7 +2984,7 @@ Game_Stream_112B:
             DW      $5E0C
             DW      $61B3
 Game_Stream_1174:
-            DW      $1642 ; $1174
+            DW      Check_Bonus_Life_Threshold ; $1174
             DW      Stream_Jump_If_Zero ; $1176
             DW      $D1CA
             DW      Game_Stream_1187
@@ -3006,23 +3006,23 @@ Game_Stream_1187:
             DW      Game_Stream_11A3
             DW      Stream_Start_Timer_Group_2 ; $1195
             DB      $3C
-            DW      $1F61 ; $1198
+            DW      Repeat_Game_Service_Command ; $1198
             DW      Stream_Request_Randomized_Speech ; $119A
             DB      $20
             DB      $07
             DW      Stream_Start_Timer_Group_2 ; $119E
             DB      $B4
-            DW      $1F61 ; $11A1
+            DW      Repeat_Game_Service_Command ; $11A1
 Game_Stream_11A3:
             DW      Stream_Start_Timer_Group_2 ; $11A3
             DB      $78
-            DW      $1F61 ; $11A6
+            DW      Repeat_Game_Service_Command ; $11A6
             DW      Start_Foreground_Palette_Fade_Out ; $11A8
-            DW      $1F61 ; $11AA
+            DW      Repeat_Game_Service_Command ; $11AA
             DW      Sys_Init ; $11AC
 Game_Stream_11AE:
-            DW      $1A79 ; $11AE
-            DW      $182F ; $11B0
+            DW      Load_And_Expand_Selected_Maze ; $11AE
+            DW      Draw_Fixed_Maze_Boundaries ; $11B0
             DW      Enter_Nested_Command_Stream ; $11B2
             DW      Game_Stream_133D
             DW      Stream_Write_Byte ; $11B6
@@ -3072,7 +3072,7 @@ Game_Stream_11E4:
 Game_Stream_11F8:
             DW      Enter_Nested_Command_Stream ; $11F8
             DW      Game_Stream_160F
-            DW      $171F ; $11FC
+            DW      Format_Dungeon_For_Display ; $11FC
             DW      Stream_Jump_If_Byte_Not_Equal ; $11FE
             DB      $01
             DW      Dungeon_Number
@@ -3087,32 +3087,32 @@ Game_Stream_11F8:
             DB      $9A
             DB      $0C
 Game_Stream_1212:
-            DW      $1F61 ; $1212
+            DW      Repeat_Game_Service_Command ; $1212
             DW      Stream_Start_Timer_Group_2 ; $1214
             DB      $1E
-            DW      $1F61 ; $1217
+            DW      Repeat_Game_Service_Command ; $1217
             DW      Stream_Jump ; $1219
             DW      GAME_COMMAND_STREAM
             DW      Stream_Jump_If_Nonzero ; $121D
             DW      $D1F1
             DW      Game_Stream_1225
-            DW      $1F50 ; $1223
+            DW      Draw_Left_Status_Block ; $1223
 Game_Stream_1225:
             DW      Stream_Jump_If_Nonzero ; $1225
             DW      $D1F2
             DW      Game_Stream_122D
-            DW      $1F24 ; $122B
+            DW      Draw_Right_Status_Block ; $122B
 Game_Stream_122D:
             DW      Draw_Maze_From_Expanded_Cells ; $122D
             DW      Stream_Jump_If_Nonzero ; $122F
             DW      $D1F1
             DW      Game_Stream_1237
-            DW      $1F50 ; $1235
+            DW      Draw_Left_Status_Block ; $1235
 Game_Stream_1237:
             DW      Stream_Jump_If_Nonzero ; $1237
             DW      $D1F2
             DW      Game_Stream_123F
-            DW      $1F24 ; $123D
+            DW      Draw_Right_Status_Block ; $123D
 Game_Stream_123F:
             DW      Stream_Print_Buffer_With_Orientation ; $123F
             DB      $14
@@ -3124,7 +3124,7 @@ Game_Stream_123F:
             DW      $2D72
             DW      $304D
             DB      $08
-            DW      $1F61 ; $1250
+            DW      Repeat_Game_Service_Command ; $1250
             DW      Stream_Jump_If_Zero ; $1252
             DW      Special_Actor_Color_State
             DW      Game_Stream_129D
@@ -3140,13 +3140,13 @@ Game_Stream_123F:
 Game_Stream_1265:
             DW      Stream_Start_Timer_Group_2 ; $1265
             DB      $0A
-            DW      $1F61 ; $1268
+            DW      Repeat_Game_Service_Command ; $1268
             DW      Stream_Jump_If_Nonzero ; $126A
             DW      $D1C6
             DW      Game_Stream_1279
             DW      Stream_Start_Timer_Group_2 ; $1270
             DB      $78
-            DW      $1F61 ; $1273
+            DW      Repeat_Game_Service_Command ; $1273
             DW      Stream_Jump ; $1275
             DW      GAME_COMMAND_STREAM
 Game_Stream_1279:
@@ -3159,7 +3159,7 @@ Game_Stream_1279:
             DW      Stream_Jump_If_Zero ; $1283
             DW      Game_Mode
             DW      GAME_COMMAND_STREAM
-            DW      $1F61 ; $1289
+            DW      Repeat_Game_Service_Command ; $1289
 ; Worluk result: kill path flashes foreground; escape skips to background cycle
 Game_Stream_128B:
             DW      Stream_Jump_If_Nonzero ; $128B
@@ -3173,7 +3173,7 @@ Game_Stream_1296:
             DW      Stream_Start_Timer_Group_1 ; $1296
             DB      $05
             DW      GAME_COMMAND_STREAM
-            DW      $1F61 ; $129B
+            DW      Repeat_Game_Service_Command ; $129B
 Game_Stream_129D:
             DW      Stream_Print_Explicit_Text ; $129D
             DW      $32C5
@@ -3203,7 +3203,7 @@ Game_Stream_12B0:
             DW      Post_Worluk_Escaped_Sound ; $12C2
             DW      Stream_Start_Timer_Group_2 ; $12C4
             DB      $B4
-            DW      $1F61 ; $12C7
+            DW      Repeat_Game_Service_Command ; $12C7
             DW      Stream_Jump ; $12C9
             DW      GAME_COMMAND_STREAM
 Game_Stream_12CD:
@@ -3223,14 +3223,14 @@ Game_Stream_12CD:
             DW      $305B
             DW      Enter_Nested_Command_Stream ; $12E5
             DW      Game_Stream_160F
-            DW      $171F ; $12E9
+            DW      Format_Dungeon_For_Display ; $12E9
             DW      Stream_Request_Randomized_Speech ; $12EB
             DB      $30
             DB      $07
 Game_Stream_12EF:
             DW      Stream_Start_Timer_Group_2 ; $12EF
             DB      $01
-            DW      $1F61 ; $12F2
+            DW      Repeat_Game_Service_Command ; $12F2
             DW      Stream_Jump_If_Nonzero ; $12F4
             DW      $D245
             DW      Game_Stream_12EF
@@ -3256,7 +3256,7 @@ Game_Stream_130E:
             DW      Attract_Stream_10E6
             DW      Stream_Start_Timer_Group_2 ; $1318
             DB      $1E
-            DW      $1F61 ; $131B
+            DW      Repeat_Game_Service_Command ; $131B
             DW      Stream_Jump_If_Zero ; $131D
             DW      Credits
             DW      Game_Stream_1302
@@ -3271,13 +3271,13 @@ Game_Stream_130E:
             DW      Attract_Stream_10E6
             DW      Stream_Start_Timer_Group_2 ; $1334
             DB      $1E
-            DW      $1F61 ; $1337
+            DW      Repeat_Game_Service_Command ; $1337
             DW      Stream_Jump ; $1339
             DW      Game_Stream_1302
 Game_Stream_133D:
-            DW      $17AA ; $133D
-            DW      $1CCE ; $133F
-            DW      $18D5 ; $1341
+            DW      Draw_Maze_With_Portal_Gates ; $133D
+            DW      Draw_Player_Lives ; $133F
+            DW      Draw_Radar_Grid ; $1341
             DW      Stream_Write_Byte ; $1343
             DB      $0C
             DW      $D1E1
@@ -3288,11 +3288,11 @@ Game_Stream_133D:
 Game_Stream_134F:
             DW      Stream_Start_Timer_Group_2 ; $134F
             DB      $03
-            DW      $1F61 ; $1352
+            DW      Repeat_Game_Service_Command ; $1352
             DW      Stream_Jump_If_Nonzero ; $1354
             DW      $D1C1
             DW      Game_Stream_134F
-            DW      $29B3 ; $135A
+            DW      Initialize_Dungeon_Enemy_Records ; $135A
             DW      Stream_Write_Byte ; $135C
             DB      $01
             DW      $D1DB
@@ -3305,7 +3305,7 @@ Game_Stream_1368:
             DW      Enter_Nested_Command_Stream ; $1368
             DW      Game_Stream_137B
             DW      Start_Foreground_Palette_Fade_Out ; $136C
-            DW      $1F61 ; $136E
+            DW      Repeat_Game_Service_Command ; $136E
             DW      Sys_Init ; $1370
             DW      Stream_Write_Byte ; $1372
             DB      $01
@@ -3314,7 +3314,7 @@ Game_Stream_1368:
             DW      $1084
 Game_Stream_137B:
             DW      Initialize_Interrupt_Vector_And_Palette ; $137B
-            DW      $2D42 ; $137D
+            DW      Select_Next_Maze_Index ; $137D
             DW      Sys_Init ; $137F
             DW      Start_Foreground_Palette_Fade_In ; $1381
             DW      $1CED ; $1383
@@ -3443,7 +3443,7 @@ Game_Stream_137B:
             DW      $3AF8
             DW      $04C7
             DB      $08
-            DW      $1763 ; $1453
+            DW      Configure_Cabinet_Interrupt_State ; $1453
             DW      Stream_Start_Timer_Group_1 ; $1455
             DB      $0A
             DW      Game_Stream_145E
@@ -3467,7 +3467,7 @@ Game_Stream_145E:
             DB      $01
             DW      $1E27
             DB      $0C
-            DW      $182F ; $1476
+            DW      Draw_Fixed_Maze_Boundaries ; $1476
             DW      Start_Foreground_Palette_Fade_In ; $1478
             DW      Stream_Start_Timer_Group_1 ; $147A
             DB      $07
@@ -3476,9 +3476,9 @@ Game_Stream_145E:
             DW      Game_Stream_1508
 Game_Stream_1483:
             DW      Start_Foreground_Palette_Fade_Out ; $1483
-            DW      $1F61 ; $1485
+            DW      Repeat_Game_Service_Command ; $1485
             DW      Sys_Init ; $1487
-            DW      $1A79 ; $1489
+            DW      Load_And_Expand_Selected_Maze ; $1489
             DW      Stream_Print_Text_At_Address ; $148B
             DW      $32EF
             DB      $01
@@ -3494,7 +3494,7 @@ Game_Stream_1483:
             DB      $C0
             DB      $B9
             DB      $0C
-            DW      $17AA ; $149F
+            DW      Draw_Maze_With_Portal_Gates ; $149F
             DW      Stream_Write_Byte ; $14A1
             DB      $01
             DW      $D047
@@ -3502,7 +3502,7 @@ Game_Stream_1483:
 Game_Stream_14A8:
             DW      Stream_Start_Timer_Group_2 ; $14A8
             DB      $03
-            DW      $1F61 ; $14AB
+            DW      Repeat_Game_Service_Command ; $14AB
             DW      Stream_Jump_If_Nonzero ; $14AD
             DW      $D1C1
             DW      Game_Stream_14A8
@@ -3516,9 +3516,9 @@ Game_Stream_14A8:
             DW      $0606
             DW      P1_Lives
 Game_Stream_14C5:
-            DW      $1CCE ; $14C5
-            DW      $161E ; $14C7
-            DW      $29B3 ; $14C9
+            DW      Draw_Player_Lives ; $14C5
+            DW      Initialize_Dungeon_Actors ; $14C7
+            DW      Initialize_Dungeon_Enemy_Records ; $14C9
             DW      Stream_Write_Byte ; $14CB
             DB      $01
             DW      $D1DB
@@ -3538,11 +3538,11 @@ Game_Stream_14C5:
             DW      Game_Stream_1508
 Game_Stream_14E8:
             DW      Start_Foreground_Palette_Fade_Out ; $14E8
-            DW      $1F61 ; $14EA
+            DW      Repeat_Game_Service_Command ; $14EA
             DW      Sys_Init ; $14EC
-            DW      $1A79 ; $14EE
-            DW      $161E ; $14F0
-            DW      $182F ; $14F2
+            DW      Load_And_Expand_Selected_Maze ; $14EE
+            DW      Initialize_Dungeon_Actors ; $14F0
+            DW      Draw_Fixed_Maze_Boundaries ; $14F2
             DW      Enter_Nested_Command_Stream ; $14F4
             DW      Game_Stream_133D
             DW      Stream_Print_Localized_Row ; $14F8
@@ -3565,7 +3565,7 @@ Game_Stream_150D:
             DW      Game_Stream_1523
             DW      Stream_Start_Timer_Group_2 ; $1511
             DB      $02
-            DW      $1F61 ; $1514
+            DW      Repeat_Game_Service_Command ; $1514
             DW      Stream_Jump_If_Zero ; $1516
             DW      Game_Mode
             DW      Game_Stream_150D
@@ -3624,11 +3624,11 @@ Game_Stream_155F:
             DW      $0707
             DW      P1_Lives
 Game_Stream_1577:
-            DW      $16AC ; $1577
-            DW      $16AC ; $1579
+            DW      Adjust_Credit_From_Settings ; $1577
+            DW      Adjust_Credit_From_Settings ; $1579
 Game_Stream_157B:
-            DW      $16AC ; $157B
-            DW      $16AC ; $157D
+            DW      Adjust_Credit_From_Settings ; $157B
+            DW      Adjust_Credit_From_Settings ; $157D
             DW      Leave_Nested_Command_Stream ; $157F
 Game_Stream_1581:
             DW      Stream_Jump_If_System_Input_Mask ; $1581
@@ -3679,15 +3679,15 @@ Game_Stream_15BD:
             DW      $0707
             DW      P1_Lives
 Game_Stream_15D4:
-            DW      $16AC ; $15D4
+            DW      Adjust_Credit_From_Settings ; $15D4
 Game_Stream_15D6:
-            DW      $16AC ; $15D6
+            DW      Adjust_Credit_From_Settings ; $15D6
             DW      Leave_Nested_Command_Stream ; $15D8
 Game_Stream_15DA:
             DW      Stream_Jump_If_Nonzero ; $15DA
             DW      Credits
             DW      Game_Stream_15FC
-            DW      $16DE ; $15E0
+            DW      Poll_Combined_Player_Inputs ; $15E0
             DW      Stream_Jump_If_Zero ; $15E2
             DW      $D1DE
             DW      Game_Stream_15FC
@@ -3707,17 +3707,17 @@ Game_Stream_15FC:
             DW      Leave_Nested_Command_Stream ; $15FC
 ; Shared initialization sequence
 Game_Stream_15FE:
-            DW      $179E ; $15FE
-            DW      $16D2 ; $1600
+            DW      Clear_Extended_Game_State ; $15FE
+            DW      Read_Free_Play_DIP ; $1600
             DW      Sys_Init ; $1602
-            DW      $1779 ; $1604
+            DW      Clear_Protected_Init_Counter ; $1604
             DW      Stream_Write_Byte ; $1606
             DB      $00
             DW      Dungeon_Number
-            DW      $2D42 ; $160B
+            DW      Select_Next_Maze_Index ; $160B
             DW      Leave_Nested_Command_Stream ; $160D
 Game_Stream_160F:
-            DW      $16F8 ; $160F
+            DW      Set_Alternate_Cabinet_Text_Offset ; $160F
             DW      Stream_Print_Localized_Row ; $1611
             DB      $13
             DB      $91
@@ -3789,6 +3789,8 @@ Award_P2_Bonus_Life:
             ret     z
             inc     (hl)
             jp      Draw_P2_Extra_Life_Marker
+; Reset extended state when all first twelve maze-selection flags are set.
+Reset_Maze_Selection_When_Exhausted:
             ld      hl,Maze_Selection_Flags
             ld      a,$FF
             ld      b,$0C
@@ -3826,6 +3828,8 @@ Load_Worriors_Text_Buffer:
             ldir
             ret
 ;
+; Move $D352 into $D351 and clear the source.
+Transfer_Dungeon_State_Byte:
             ld      hl,LD352
             ld      a,(hl)
             ld      (hl),$00
@@ -3895,6 +3899,8 @@ Fetch_Sound_Request_From_Stream:
             ld      (Sound_Request_1),a
             ld      (Sound_Service_Enabled),a ; Same byte controls the runtime service gate
             ret
+; Set the text offset to two for the alternate cabinet orientation.
+Set_Alternate_Cabinet_Text_Offset:
             in      a, (COINPORT)
             bit     7,a                 ; Test COINPORT bit 7
             ret     nz
@@ -3969,6 +3975,8 @@ Stream_Request_Randomized_Speech:
             inc     iy
             or      b
             jp      Speech_Request_Entry
+; Select orientation-dependent $D1C4 state and interrupt vector CC.
+Configure_Cabinet_Interrupt_State:
             in      a, (COINPORT)
             bit     7,a
             ld      a,$88
@@ -4126,6 +4134,8 @@ L1828:      out     (XPAND),a
             ld      a,$18
             out     (MAGIC),a
             ret
+; Draw fixed vertical and horizontal boundary segments.
+Draw_Fixed_Maze_Boundaries:
             call    Configure_Maze_Draw_Mode
             ld      hl,L30DD
             ld      de,L18D0
@@ -4369,8 +4379,12 @@ L1986:      inc     hl
             or      (hl)
             ld      (hl),a
             ret
+; Select copyright glyphs for the shared record-position display routine.
+Draw_Copyright_At_Record_Positions:
             ld      de,Text_Copyright_Glyphs
             jr      L1997
+; Select coin-prompt glyphs for the shared record-position display routine.
+Draw_Coin_Prompt_At_Record_Positions:
             ld      de,Text_Coin_Prompt_Suffix
 L1997:      ld      a,(LD319)
             ld      b,$04
@@ -4406,6 +4420,8 @@ L19C9:      add     hl,bc
             pop     af
             ld      b,$01
             jp      Print_String_With_Cabinet_Orientation
+; Draw five score entries from each of the two persistent score tables.
+Draw_Stored_Score_Tables:
             ld      hl,L168D
             ld      de,LD304
             call    L19E3
@@ -4812,6 +4828,8 @@ L1E1E:      call    Draw_Initial_Life_Display
             call    Select_Cabinet_Graphics_Variant
 L1E2A:      ld      b,$04
             call    Draw_Initial_Life_Display
+; Initialize the primary life display and its countdown.
+Initialize_Primary_Life_Display:
 L1E2F:      ld      a,$78
             ld      (LD04C),a
             ld      hl,Life_Display_Record_1A
@@ -4939,6 +4957,8 @@ L1F15:      ld      a,(de)
 L1F1F:      ld      a,b
             cp      $78
             jr      c,L1F50
+; Draw the right status block using the current special-actor color state.
+Draw_Right_Status_Block:
             ld      hl,Right_Status_Display_Address
 L1F27:      ld      de,L004B
 L1F2A:      ld      b,$04
@@ -4968,6 +4988,8 @@ L1F3E:      ld      (hl),a
             add     hl,de
             djnz    L1F3B
             ret
+; Draw the left status block using the same shared routine.
+Draw_Left_Status_Block:
 L1F50:
             ld      hl,Left_Status_Display_Address
             jr      L1F27
@@ -4979,6 +5001,8 @@ L1F55:      ld      a,(Game_Mode)
             ld      a,$0A
             ret
             nop
+; Rewind IY by one handler word; repeat the service until a native path advances or redirects IY.
+Repeat_Game_Service_Command:
             dec     iy
             dec     iy
             ei
@@ -6363,6 +6387,8 @@ L29AD:      add     a,$18
             djnz    L29AD
             ret
             nop
+; Initialize enemy records using dungeon-dependent actor types and counts.
+Initialize_Dungeon_Enemy_Records:
             ld      a,(Dungeon_Number)
             and     a
             jr      z,L29C5

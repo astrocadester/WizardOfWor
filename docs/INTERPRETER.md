@@ -64,6 +64,41 @@ The range `$10FD–$161D` is now decoded into 284 handler records (1313 bytes), 
 
 The Worluk result path at `$128B` branches on the special actor color state. The kill path seeds the foreground flash and starts the five-second timer; the escape path skips that flash and starts the background cycle. The shared sequence at `$1523` is entered from attract and gameplay. Numeric handler words remain where semantic naming is incomplete. Source-level operand round-trip and target-boundary checks passed; build and ROM hash comparison remain required.
 
+## Native Command Handlers
+
+The command streams now name additional native entry points based on their instruction bodies and existing source labels. The repeat-service handler at `$1F61` subtracts two from IY before enabling interrupts and servicing the game; ordinary return therefore dispatches the same command again unless a native path advances or replaces IY. This is the main execution bridge from scripted sequencing to actor and timer processing.
+
+| Address | Handler |
+| --- | --- |
+| `$161E` | `Initialize_Dungeon_Actors` |
+| `$1642` | `Check_Bonus_Life_Threshold` |
+| `$1675` | `Reset_Maze_Selection_When_Exhausted` |
+| `$16A3` | `Transfer_Dungeon_State_Byte` |
+| `$16AC` | `Adjust_Credit_From_Settings` |
+| `$16D2` | `Read_Free_Play_DIP` |
+| `$16DE` | `Poll_Combined_Player_Inputs` |
+| `$16F8` | `Set_Alternate_Cabinet_Text_Offset` |
+| `$171F` | `Format_Dungeon_For_Display` |
+| `$1763` | `Configure_Cabinet_Interrupt_State` |
+| `$1779` | `Clear_Protected_Init_Counter` |
+| `$179E` | `Clear_Extended_Game_State` |
+| `$17AA` | `Draw_Maze_With_Portal_Gates` |
+| `$182F` | `Draw_Fixed_Maze_Boundaries` |
+| `$18D5` | `Draw_Radar_Grid` |
+| `$198F` | `Draw_Copyright_At_Record_Positions` |
+| `$1994` | `Draw_Coin_Prompt_At_Record_Positions` |
+| `$19D4` | `Draw_Stored_Score_Tables` |
+| `$1A79` | `Load_And_Expand_Selected_Maze` |
+| `$1CCE` | `Draw_Player_Lives` |
+| `$1E2F` | `Initialize_Primary_Life_Display` |
+| `$1F24` | `Draw_Right_Status_Block` |
+| `$1F50` | `Draw_Left_Status_Block` |
+| `$1F61` | `Repeat_Game_Service_Command` |
+| `$29B3` | `Initialize_Dungeon_Enemy_Records` |
+| `$2D42` | `Select_Next_Maze_Index` |
+
+The remaining numeric handlers retain their addresses until their responsibilities are established. Newly named entries preserve the existing instructions and command operands; assembly/hash validation is still required.
+
 ## Further Analysis
 
 Resolve the remaining numeric native handlers and annotate the reconstructed command sequences with their gameplay responsibilities. Compare the resulting execution contract with the recovered DNA TERSE interpreters. The present analysis is static and source-correlated; a full reachability analysis and runtime trace remain future work.
