@@ -168,10 +168,10 @@ supports a modern zmac command line. Both scripts resolve the assembler from
 - [zmac 1.3 for Windows](https://ballyalley.com/ml/ml_tools/Zmac13_win32.zip)
 - [zmac for Linux](https://ballyalley.com/ml/ml_tools/zmac-linux.zip)
 
-For a speech-capable archive, place the SC-01 internal ROM at
-`roms/sc01.bin`. It is a device ROM and is not part of this reconstructed
-program source. The Windows build also accepts `roms/original/sc01.bin` as a
-fallback. A build without either file continues but does not package speech.
+Both build scripts use the preserved SC-01 internal ROM at
+`roms/original/sc01.bin`. It is a device ROM and is not part of this reconstructed
+program source. When present, it is packaged as `sc01.bin` at the archive root.
+A build without this file continues but does not package speech.
 
 Linux:
 

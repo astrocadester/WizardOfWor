@@ -18,7 +18,8 @@ readonly LST_FILE="$BUILD_DIR/$SOURCE_STEM.lst"
 readonly ZIP_FILE="$ROMS_DIR/$ZIP_NAME"
 readonly GERMAN_ZIP_FILE="$ROMS_DIR/$GERMAN_ZIP_NAME"
 readonly KLINGON_ZIP_FILE="$ROMS_DIR/$KLINGON_ZIP_NAME"
-readonly SC01_FILE="$ROMS_DIR/original/sc01.bin"
+readonly ORIGINAL_ROMS_DIR="$ROMS_DIR/original"
+readonly SC01_FILE="$ORIGINAL_ROMS_DIR/sc01.bin"
 
 # Optional language ROM paths
 readonly GERMAN_SOURCE="$SOURCE_DIR/german/GERMAN_X11.asm"
@@ -223,7 +224,7 @@ create_zip() {
         zip_inputs+=("$SC01_FILE")
         log "      Including optional speech ROM: $SC01_FILE"
     else
-        log "      Optional speech ROM not found; sc01.bin will not be included."
+        log "      Optional speech ROM not found: $SC01_FILE; sc01.bin will not be included."
     fi
 
     if [[ "$BUILD_GERMAN" == true ]]; then
