@@ -4,7 +4,7 @@ This project is a byte-exact reconstruction and reverse-engineering baseline for
 
 ![WoW marquee](images/wow-marquee.webp)
 
-Wizard of Wor stands out as the only known DNA Z80-based commercial arcade game not developed in TERSE. Instead, DNA used a game-specific [threaded command interpreter](docs/INTERPRETER.md) to control the attract mode and gameplay sequences.
+Wizard of Wor stands out as the only known DNA Z80-based commercial arcade game not developed in TERSE. Instead, DNA used a game-specific [threaded command interpreter](docs/ARCHITECTURE.md) to control the attract mode and gameplay sequences.
 
 The game runs on DNA's Astrocade arcade hardware, utilizing the Zilog Z80, Magic System Function Generator, pattern board, dual Astrocade sound generators and Votrax SC-01 speech synthesizer.
 
@@ -20,7 +20,7 @@ This repository builds on the disassembly by Commander Dave, aka tinymouse42.
 | --- | --- |
 | [ROM identity](#rom-organization) | Seven 4 KB program ROMs reproduce the original CRC32/SHA1 values. |
 | [Build](#build) | Linux and Windows zmac build and MAME packaging. |
-| [Interpreter](docs/INTERPRETER.md) | 369 reconstructed commands, native handlers, scheduling and timer continuations. |
+| [Software architecture](docs/ARCHITECTURE.md) | 369 reconstructed commands, native handlers, scheduling and timer continuations. |
 | [Gameplay](#game-structure) | Dungeon progression, actor management, movement, collision and enemy behavior. |
 | [Memory map](#memory-map) | ROM, video RAM, protected RAM, work RAM and optional X11. |
 | [RAM and I/O](#ram-and-io-ownership) | Actor records, maze data, persistent state, sound and speech. |
@@ -82,7 +82,7 @@ guesses as settled behavior.
 | Path | Contents |
 | --- | --- |
 | `src/` | Native Z80 program, equates, German and Klingon X11 sources |
-| `docs/` | [Interpreter](docs/INTERPRETER.md), [ROM inventory](docs/ROM-ARCHIVE-INVENTORY.md), [sound](docs/SOUND_MAP.md), [speech](docs/SPEECH_MAP.md), memory map and coding style |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [ROM inventory](docs/ROM-ARCHIVE-INVENTORY.md), [sound](docs/SOUND_MAP.md), [speech](docs/SPEECH_MAP.md), memory map and coding style |
 | `roms/original/` | Preserved original ROM inputs |
 | `tools/Lua/` | MAME sound and speech browsers |
 | `images/` | Marquee and memory map |
