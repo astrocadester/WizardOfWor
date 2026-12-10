@@ -99,6 +99,25 @@ The command streams now name additional native entry points based on their instr
 
 The remaining numeric handlers retain their addresses until their responsibilities are established. Newly named entries preserve the existing instructions and command operands; assembly/hash validation is still required.
 
+## Interrupt and Foreground Scheduling
+
+The main frame interrupt alternates masks `$05` and `$0A` into `Actor_Service_Request_Bits` (`$D1C3`). Bits 0/1 schedule the two player records; bits 2/3 schedule odd/even enemy records respectively. The foreground repeat handler consumes those bits, services timer events, coin events and direction inputs, and runs periodic game work when `$D1E0` counts down to zero. It reloads that countdown with four.
+
+| RAM | Purpose |
+| --- | --- |
+| `$D040` | Pending one-second timer expiration bits |
+| `$D041` | Pending frame timer expiration bits |
+| `$D050` | Timer 2 stream-resume inhibit |
+| `$D051–$D052` | Timer 1 saved stream continuation |
+| `$D053` | Timer 1 stream-resume inhibit |
+| `$D1C3` | Actor service request bits |
+| `$D1DB` | Gameplay processing gate |
+| `$D1E0` | Periodic game-work countdown |
+
+The timer collector shifts expiration carries into its accumulator in scan order, so the final timer is bit 0. Timer group 1 uses six counters at `$D042–$D047`; group 2 uses eight at `$D048–$D04F`. Timer 1 expiration can restore IY from the saved continuation; timer 2 expiration can advance IY by two bytes. A pending coin event can redirect IY to `$1052` and inhibit both resume paths. This ties foreground script progression to interrupt-driven timing without changing the interpreter dispatcher.
+
+The source now names the scheduler, timer handlers, input services, enemy direction and animation entries, score/status refresh and game-over check. Actor field bit meanings remain subject to further analysis.
+
 ## Further Analysis
 
 Resolve the remaining numeric native handlers and annotate the reconstructed command sequences with their gameplay responsibilities. Compare the resulting execution contract with the recovered DNA TERSE interpreters. The present analysis is static and source-correlated; a full reachability analysis and runtime trace remain future work.

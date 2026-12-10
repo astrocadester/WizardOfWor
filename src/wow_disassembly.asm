@@ -1091,7 +1091,7 @@ Update_Color_Fade_1:
             out     (COL0L), a
             xor     a
             ld      (LD1BA), a
-            ld      (LD050), a
+            ld      (Timer_2_Resume_Inhibited), a
             inc     a
             ld      (Timer_Group_2_Start),a
             jr      Set_Scanline_Int
@@ -1478,19 +1478,19 @@ Stream_Jump_If_System_Input_Mask:
 ; Operand: timer count.
 Stream_Start_Timer_Group_2:
             xor     a
-            ld      (LD050),a
+            ld      (Timer_2_Resume_Inhibited),a
             call    Stream_Fetch_Byte_A
             ld      (Timer_Group_2_Start),a
             ret
 ; Start Timer Group 1 from the command stream.  This entry is $085A.
 ; Operands: one-second tick count, little-endian stream resume address.
-; The one-second service decrements Timer_Group_1_Start; on expiration L20E8
-; restores IY from LD051 so interpretation resumes at the stored stream address.
+; The one-second service decrements Timer_Group_1_Start; on expiration Resume_Stream_From_Timer_1
+; restores IY from Timer_1_Stream_Resume_Address so interpretation resumes at the stored stream address.
 Stream_Start_Timer_Group_1:
             xor     a
-            ld      (LD053),a
+            ld      (Timer_1_Resume_Inhibited),a
             call    Stream_Fetch_Byte_A_Then_Word_HL
-            ld      (LD051),hl
+            ld      (Timer_1_Stream_Resume_Address),hl
             ld      (Timer_Group_1_Start),a
             ret
 ; Operand: unconditional stream target.
@@ -1608,9 +1608,9 @@ Leave_Nested_Command_Stream:
 ; Clears 515 bytes of game state memory. Skips the first 64 bytes ($D000 - $D03F)
 ; which are battery-backed protected RAM.
 ;*****************************************************************************************
-            ld      hl,LD040            ; HL = Start of unprotected Work RAM ($D040)
+            ld      hl,Second_Timer_Event_Bits            ; HL = Start of unprotected Work RAM ($D040)
             ld      (hl),$00            ; Seed the first byte with $00
-            ld      de,LD041            ; DE = Dest pointer (one byte ahead)
+            ld      de,Frame_Timer_Event_Bits            ; DE = Dest pointer (one byte ahead)
             ld      bc,$0203            ; BC = 515 bytes
             ldir                        ; Rapidly copy the zero through the RAM block
 
@@ -1863,26 +1863,28 @@ L0A25:      ld      hl,LD07C
             call    L0BE7
             call    Process_Scanline_Timer
             ld      a,$0A
-L0A5D:      ld      hl,LD1C3
+L0A5D:      ld      hl,Actor_Service_Request_Bits
             or      (hl)
             ld      (hl),a
-            call    L0A72
+            call    Service_Timer_Groups
             call    Update_Foreground_Palette_Fades
 L0A68:      ld      a,(Sound_Service_Entry)
             cp      $C3
             call    z,Sound_Service_Entry
             ret
             nop
-L0A72:      call    L0A82
+; Service the one-second and frame timer groups from the interrupt path.
+Service_Timer_Groups:      call    Service_One_Second_Timers
             ld      hl,Timer_Group_2_Start
             inc     de
             ld      a,(de)
             and     a
             ret     nz
             ld      b,$08
-            call    L0A95
+            call    Collect_Timer_Expiration_Bits
             ret
-L0A82:      ld      de,LD040
+; When no event mask is pending, count 60 frames and service six timers.
+Service_One_Second_Timers:      ld      de,Second_Timer_Event_Bits
             ld      a,(de)
             and     a
             ret     nz
@@ -1892,7 +1894,8 @@ L0A82:      ld      de,LD040
             ld      (hl),$3C
             ld      bc,$0601            ; B = six timers; C = expiration-bit accumulator
             ld      hl,Timer_Group_1_Start
-L0A95:      ld      a,(hl)
+; Decrement B timers from HL, shift expiration bits into C and publish the mask at DE.
+Collect_Timer_Expiration_Bits:      ld      a,(hl)
             and     a
             jr      z,L0A9D
             dec     (hl)
@@ -1900,7 +1903,7 @@ L0A95:      ld      a,(hl)
             scf
 L0A9D:      rl      c
             inc     hl
-L0AA0:      djnz    L0A95
+L0AA0:      djnz    Collect_Timer_Expiration_Bits
             ld      a,c
             ld      (de),a
             ret
@@ -5006,10 +5009,10 @@ Repeat_Game_Service_Command:
             dec     iy
             dec     iy
             ei
-            call    L2081
-            call    L2BFD
-            call    L203B
-            ld      hl,LD1C3
+            call    Dispatch_Expired_Timers
+            call    Process_Pending_Coin_Event
+            call    Apply_Player_Direction_Inputs
+            ld      hl,Actor_Service_Request_Bits
             bit     0,(hl)
             jr      z,L1F94
             res     0,(hl)
@@ -5018,7 +5021,7 @@ Repeat_Game_Service_Command:
             call    L21B8
             call    L2259
             call    L2132
-            call    L2633
+            call    Advance_Actor_Animation
             call    L2D9A
             ld      a,(LD1DF)
             and     a
@@ -5033,7 +5036,7 @@ L1F94:      bit     1,(hl)
             ld      a,$01
             ld      (LD1DA),a
             call    L2132
-            call    L2633
+            call    Advance_Actor_Animation
             call    L2D9A
             xor     a
             ld      (LD1DA),a
@@ -5043,10 +5046,10 @@ L1F94:      bit     1,(hl)
             pop     hl
 L1FBC:      push    hl
             call    L0BF7
-L1FC0:      ld      hl,LD1E0
+L1FC0:      ld      hl,Periodic_Game_Work_Countdown
             dec     (hl)
             pop     hl
-            jr      z,L2014
+            jr      z,Service_Periodic_Game_Work
             ld      a,(hl)
             and     $03
             ret     nz
@@ -5059,8 +5062,8 @@ L1FD4:      push    af
             ld      hl,P1_Actor_Record
             ld      de,P2_Actor_Record
             call    Select_Enemy_Record_IX
-            call    L256E
-            call    L2633
+            call    Update_Enemy_Direction_State
+            call    Advance_Actor_Animation
             call    L2D9A
             pop     af
             dec     a
@@ -5076,8 +5079,8 @@ L1FF7:      push    af
             ld      hl,P2_Actor_Record
             ld      de,P1_Actor_Record
             call    Select_Enemy_Record_IX
-L2001:      call    L256E
-L2004:      call    L2633
+L2001:      call    Update_Enemy_Direction_State
+L2004:      call    Advance_Actor_Animation
             call    L2D9A
             pop     af
             dec     a
@@ -5087,8 +5090,9 @@ L200C:      dec     a
 L2010:      ld      a,(hl)
             and     $03
             ret     nz
-L2014:      ld      a,$04
-            ld      (LD1E0),a
+; Reload the four-service countdown and run periodic actor, sound, progression and status work.
+Service_Periodic_Game_Work:      ld      a,$04
+            ld      (Periodic_Game_Work_Countdown),a
             call    Random_Byte
             call    L2B8B
             call    L2A38
@@ -5096,20 +5100,21 @@ L2014:      ld      a,$04
             call    L2740
             call    L1E9F
             call    Sound_Request_Dispatch_Entry
-            call    L2D6B
+            call    Check_All_Player_Lives_Exhausted
             call    L2C15
             call    L1A0B
-            jp      L22A8
+            jp      Service_Status_Display_Updates
             nop
-L203B:      ld      a,(LD1DB)
+; Apply both input bytes to their associated actor records when gameplay processing is enabled.
+Apply_Player_Direction_Inputs:      ld      a,(Gameplay_Processing_Enabled)
             and     a
             ret     z
             ld      ix,P1_Actor_Record
             ld      a,(P2_Input_State)
-            call    L2051
+            call    Apply_Actor_Direction_Input
             ld      ix,P2_Actor_Record
             ld      a,(P1_Input_State)
-L2051:      and     $0F
+Apply_Actor_Direction_Input:      and     $0F
             ld      c,a
             ld      b,(ix+$00)
             bit     7,b
@@ -5137,10 +5142,11 @@ Post_Player_Input_State_Sound:
             set     6,(hl)              ; R2.B6 - PLAYER INPUT STATE
             ret
 L2080:      nop
-L2081:      ld      hl,LD040
+; Consume the pending one-second expiration mask, then the frame-timer mask.
+Dispatch_Expired_Timers:      ld      hl,Second_Timer_Event_Bits
             ld      a,(hl)
             and     a
-            jr      z,L20AE
+            jr      z,Dispatch_Frame_Timer_Events
             ld      (hl),$00
             rra
             push    af
@@ -5148,7 +5154,7 @@ L2081:      ld      hl,LD040
             pop     af
             rra
             push    af
-            call    c,L27C0
+            call    c,Refresh_Automatic_Player_Inputs
             pop     af
             rra
             push    af
@@ -5156,17 +5162,18 @@ L2081:      ld      hl,LD040
             pop     af
             rra
             push    af
-            call    c,L27F3
+            call    c,Service_Player_2_Input_Timer
             pop     af
             rra
             push    af
-            call    c,L27DF
+            call    c,Service_Player_1_Input_Timer
             pop     af
             rra
             push    af
-            call    c,L20E8
+            call    c,Resume_Stream_From_Timer_1
             pop     af
-L20AE:      ld      hl,LD041
+; Consume frame timer events. Bits 4-6 select the shared return entry.
+Dispatch_Frame_Timer_Events:      ld      hl,Frame_Timer_Event_Bits
             ld      a,(hl)
             and     a
             jr      z,L20E7
@@ -5201,17 +5208,19 @@ L20AE:      ld      hl,LD041
             pop     af
             rra
             push    af
-            call    c,L20F6
+            call    c,Advance_Stream_From_Timer_2
             pop     af
 L20E7:      ret
-L20E8:      ld      a,(LD053)
+; If enabled, load IY from the saved timer-1 continuation and inhibit timer-2 resume.
+Resume_Stream_From_Timer_1:      ld      a,(Timer_1_Resume_Inhibited)
             and     a
             ret     nz
             inc     a
-            ld      (LD050),a
-            ld      iy,(LD051)
+            ld      (Timer_2_Resume_Inhibited),a
+            ld      iy,(Timer_1_Stream_Resume_Address)
             ret
-L20F6:      ld      a,(LD050)
+; If enabled, advance IY past Repeat_Game_Service_Command.
+Advance_Stream_From_Timer_2:      ld      a,(Timer_2_Resume_Inhibited)
             and     a
             ret     nz
             inc     iy
@@ -5301,12 +5310,12 @@ L2189:      ld      a,h
             jr      z,L2198
             ex      de,hl
 L2198:      ld      a,(ix+$04)
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
             add     a,d
             jr      c,L21A4
             ld      (ix+$04),a
 L21A4:      ld      a,(ix+$06)
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
             add     a,h
             cp      $79
             jr      nc,L21B2
@@ -5441,7 +5450,8 @@ L22A3:      ld      (hl),$02
 L22A5:      scf
             ret
             nop
-L22A8:
+; Consume the two status display request bits and redraw the selected glyph areas.
+Service_Status_Display_Updates:
             ld      hl,Status_Display_Update_Flags
             bit     1,(hl)
             res     1,(hl)
@@ -5662,7 +5672,8 @@ L2448:      cp      (hl)
             inc     hl
             jr      c,L2448
             ret
-L244D:      exx
+; Return the largest threshold <= A from $F0,$D8,...,$00.
+Quantize_Coordinate_To_24_Pixel_Grid:      exx
             ld      hl,Coordinate_Thresholds-1
 L2451:      inc     hl
             cp      (hl)
@@ -5780,10 +5791,10 @@ L2518:      cp      $1C
             call    L2529
             jp      L23B4
 L2529:      ld      a,c
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
             ld      c,a
             ld      a,b
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
             sub     c
             ld      b,$FF
 L2535:      inc     b
@@ -5821,7 +5832,8 @@ L2561:      ld      a,(LD1EA)
             jr      z,L256B
             ld      a,$08
 L256B:      jp      L2609
-L256E:      ld      a,(ix+$00)
+; Service enemy direction selection and its delay/state fields; HL/DE refer to player records.
+Update_Enemy_Direction_State:      ld      a,(ix+$00)
             ld      b,a
             and     $88
             cp      $80
@@ -5925,7 +5937,8 @@ L262B:      ld      a,r
             ld      (ix+$23),a
             ret
             nop
-L2633:      bit     3,(ix+$00)
+; Service active animation counters and frame pointers for the IX actor.
+Advance_Actor_Animation:      bit     3,(ix+$00)
             ret     z
             bit     7,(ix+$08)
             ret     nz
@@ -6127,7 +6140,8 @@ L27BA:      ld      (hl),c
             djnz    L27BA
             ret
             nop
-L27C0:      ld      a,$02
+; Rearm the automatic input timer and generate both input states from R.
+Refresh_Automatic_Player_Inputs:      ld      a,$02
             ld      (LD046),a
             call    L27D0
             ld      l,h
@@ -6143,7 +6157,8 @@ L27DA:      bit     3,a
             ret     z
             inc     h
             ret
-L27DF:      ld      hl,LD043
+; Select player 1 actor and corresponding input/timer state for shared processing.
+Service_Player_1_Input_Timer:      ld      hl,LD043
             ld      de,L2F90
             exx
             ld      hl,P1_Actor_Record
@@ -6151,7 +6166,8 @@ L27DF:      ld      hl,LD043
             ld      bc,P2_Input_State
             ld      a,$04
             jr      L2805
-L27F3:      ld      hl,LD044
+; Select player 2 actor and corresponding input/timer state for shared processing.
+Service_Player_2_Input_Timer:      ld      hl,LD044
             ld      de,L2FBE
             exx
             ld      hl,P2_Actor_Record
@@ -6159,7 +6175,7 @@ L27F3:      ld      hl,LD044
             ld      bc,P1_Input_State
 L2803:      ld      a,$08
 L2805:      ex      af,af'
-            ld      a,(LD1DB)
+            ld      a,(Gameplay_Processing_Enabled)
             and     a
             ret     z
             bit     7,(hl)
@@ -6321,11 +6337,11 @@ L2918:      ld      a,l
             ld      l,c
             ld      a,(ix+$04)
             add     a,$0C
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
             ld      c,a
             ld      a,(ix+$06)
             add     a,$0C
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
             ld      b,a
             ld      de,LD1F3
 L2945:      call    Random_Byte
@@ -6590,10 +6606,10 @@ L2B0A:      sub     l
             jr      nc,L2B48
             ex      de,hl
 L2B14:      ld      a,h
-L2B15:      call    L244D
+L2B15:      call    Quantize_Coordinate_To_24_Pixel_Grid
             ld      h,a
             ld      a,d
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
 L2B1D:      sub     h
             jr      nc,L2B23
             ld      h,d
@@ -6630,10 +6646,10 @@ L2B48:      ld      a,d
             ret     nc
             ex      de,hl
 L2B52:      ld      a,l
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
             ld      l,a
             ld      a,e
-            call    L244D
+            call    Quantize_Coordinate_To_24_Pixel_Grid
             sub     l
             jr      nc,L2B61
             ld      l,e
@@ -6712,7 +6728,8 @@ L2BF7:      pop     af
             jr      nz,L2BAF
             ret
             nop
-L2BFD:
+; Consume a coin event and, when $D349 is clear, redirect IY to attract continuation $1052; inhibit both timer resume paths.
+Process_Pending_Coin_Event:
             ld      hl,Coin_Events_Pending
             ld      a,(hl)
             and     a
@@ -6723,13 +6740,13 @@ L2BFD:
             ret     nz
             ld      iy,$1052
             inc     a
-L2C0E:      ld      (LD050),a
-            ld      (LD053),a
+L2C0E:      ld      (Timer_2_Resume_Inhibited),a
+            ld      (Timer_1_Resume_Inhibited),a
             ret
 L2C15:      ld      a,(Game_Mode)
             and     a
             ret     z
-            ld      a,(LD1DB)
+            ld      a,(Gameplay_Processing_Enabled)
             and     a
             ret     z
             in      a, (COINPORT)
@@ -6851,7 +6868,7 @@ L2CF9:      ld      a,$01
             or      (hl)
             and     $08
             ret     nz
-L2D12:      ld      (LD1DB),a
+L2D12:      ld      (Gameplay_Processing_Enabled),a
             inc     a
             ld      (Timer_Group_2_Start),a
             ld      a,(Dungeon_Number)
@@ -6901,7 +6918,8 @@ L2D4F:      call    Random_Byte
 L2D67:      ld      (Maze_Index),a
             ret
 ;
-L2D6B:      ld      a,(Game_Mode)
+; When both actors and remaining lives are exhausted, update stored scores, leave game mode and arm timer 2.
+Check_All_Player_Lives_Exhausted:      ld      a,(Game_Mode)
             and     a
             ret     z
             ld      a,(LD1D7)
@@ -6920,13 +6938,13 @@ L2D6B:      ld      a,(Game_Mode)
             xor     a
             ld      (Game_Mode),a
             ld      (LD1D7),a
-            ld      (LD1DB),a
+            ld      (Gameplay_Processing_Enabled),a
             inc     a
             ld      (Timer_Group_2_Start),a
             ld      (LD1D9),a
             ret
             nop
-L2D9A:      ld      a,(LD1DB)
+L2D9A:      ld      a,(Gameplay_Processing_Enabled)
             and     a
             ret     z
             ld      a,(ix+$00)
@@ -7503,7 +7521,7 @@ Text_Score_Values:
 ;*******************************************************************************
 ; ACTOR DEATH ANIMATION TABLES
 ;
-; L2633 selects the monster table when IX+$07 bit 7 is set. Player deaths
+; Advance_Actor_Animation selects the monster table when IX+$07 bit 7 is set. Player deaths
 ; select one of four 14-entry groups with IX+$07 bits 5-4. Repeated actor
 ; and effect pointers are the frame sequence used by the game.
 ;*******************************************************************************

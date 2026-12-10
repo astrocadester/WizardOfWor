@@ -30,10 +30,12 @@ for how it works.
 
 This repository builds on the disassembly by Commander Dave, aka tinymouse42.
 
-Original game credits commonly identify:
+Development credits, based on contemporary and later interviews:
 
 - Dave Nutting Associates — development
-- Dave Nutting and Tom McHugh — game design
+- Dave Nutting — original concept and design direction
+- Bob Ogdon — game design and development
+- Tom McHugh — programming and game design
 - Midway Manufacturing, a Bally company — arcade manufacture and release
 
 This repository preserves and documents the program through a buildable source reconstruction, including the resident English resources and optional X11 language projects.
@@ -473,6 +475,7 @@ behavior, or emulator traces.
 ### Original game and project documentation
 
 - [`docs/Wizard_of_Wor_ROM_and_Memory_Map.pdf`](docs/Wizard_of_Wor_ROM_and_Memory_Map.pdf) — repository ROM and board memory-map reference
+- [Meet Bob Ogdon, the Man Behind the Wizard](https://ballyalley.com/articles_and_news/Inside%20Gaming%20-%20Meet%20Bob%20Ogdon/Bob%20Ogdon%20Interview%20%28May%201982%29%28Electronic%20Games%29.pdf) — Arnie Katz, Electronic Games, May 1982, pp. 44–45
 - [Bob Ogdon interview](https://www.atariarchive.org/an-interview-with-bob-ogdon/) — arcade and home game development recollections
 - [Tom McHugh interview](https://thehistoryofhowweplay.wordpress.com/2018/04/03/interview-tom-mchugh/) — game programming and design recollections
 - [Wizard of Wor](https://en.wikipedia.org/wiki/Wizard_of_Wor) — release history, credited designers, and gameplay overview
