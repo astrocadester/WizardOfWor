@@ -370,6 +370,5 @@ The architecture is reconstructed from the surviving ROMs and [native source](..
 
 Bob Ogdon and Tom McHugh describe their involvement in the original game in their [Atari Archive](https://www.atariarchive.org/an-interview-with-bob-ogdon/) and [2018](https://thehistoryofhowweplay.wordpress.com/2018/04/03/interview-tom-mchugh/) interviews, respectively. The surviving ROMs establish the command interpreter's execution model; the interviews do not establish its individual authorship.
 
-- [ROM Archive Inventory](ROM-ARCHIVE-INVENTORY.md)
 - [Sound Map](SOUND_MAP.md)
 - [Speech Map](SPEECH_MAP.md)
