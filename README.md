@@ -1,119 +1,35 @@
 # Wizard of Wor
 
-This project is a byte-exact reconstruction and reverse-engineering baseline for **Wizard of Wor**, released by Dave Nutting Associates (DNA) / Midway in 1980.
-
-![WoW marquee](images/wow-marquee.webp)
-
-Wizard of Wor stands out as the only known DNA Z80-based commercial arcade game not developed in TERSE. Instead, DNA used a game-specific [threaded command interpreter](docs/ARCHITECTURE.md) to control the attract mode and gameplay sequences.
-
-The game runs on DNA's Astrocade arcade hardware, utilizing the Zilog Z80, Magic System Function Generator, pattern board, dual Astrocade sound generators and Votrax SC-01 speech synthesizer.
-
-The original game was designed and developed by:
+This project is a byte-exact reconstruction and reverse-engineering baseline for Wizard of Wor, released by Dave Nutting Associates (DNA) / Midway in 1980.
 
 - Dave Nutting (Game Design)
 - Bob Ogdon (Game Design and Development)
 - Tom McHugh (Programming and Game Design)
 
-This repository builds on the disassembly by Commander Dave, aka tinymouse42.
 
-| | |
-| --- | --- |
-| [ROM identity](#rom-organization) | Seven 4 KB program ROMs reproduce the original CRC32/SHA1 values. |
-| [Build](#build) | Linux and Windows zmac build and MAME packaging. |
-| [Software architecture](docs/ARCHITECTURE.md) | 369 reconstructed commands, native handlers, scheduling and timer continuations. |
-| [Gameplay](#game-structure) | Dungeon progression, actor management, movement, collision and enemy behavior. |
-| [Memory map](#memory-map) | ROM, video RAM, protected RAM, work RAM and optional X11. |
-| [RAM and I/O](#ram-and-io-ownership) | Actor records, maze data, persistent state, sound and speech. |
-| [Sound](#sound-architecture) | Dual sound engines and their stream interpreter. |
-| [Speech](#speech-architecture) | 79 English fragments, 80 phrases, SC-01 playback and X11 resources. |
-| [Reverse engineering](#reverse-engineering-status) | Reconstructed subsystems and remaining research. |
+![WoW marquee](images/wow-marquee.webp)
 
-## ROM organization
+The game runs on DNA's Astrocade arcade hardware, Z80, Magic System Function Generator, pattern board, dual Astrocade sound generators and Votrax SC-01 speech synthesizer.
 
-The standard set contains seven populated 4 KB program ROMs. The verified ROM
-identity is:
+Wizard of Wor is DNA's only Z80-based commercial arcade game not developed in TERSE. Instead, a threaded command interpreter is used to control the attract mode and gameplay sequences.
 
-| File | CPU range | Size | CRC32 | SHA1 |
-| --- | ---: | ---: | --- | --- |
-| `wow.x1` | `$0000-$0FFF` | 4 KB | `c1295786` | `1e4f30cc15537aed6603b4e664e6e60f4bccb5c5` |
-| `wow.x2` | `$1000-$1FFF` | 4 KB | `9be93215` | `0bc8ee6d8391104eb217b612f32856b105946682` |
-| `wow.x3` | `$2000-$2FFF` | 4 KB | `75e5a22e` | `50a8ca11909ce49412c47de4da69e39a083ce5af` |
-| `wow.x4` | `$3000-$3FFF` | 4 KB | `ef28eb84` | `d6318b3649fccafc2d0a05e5530e88819d299356` |
-| `wow.x5` | `$8000-$8FFF` | 4 KB | `16912c2b` | `faf9c96d99bc111c5f1618f6863f22fd9269027b` |
-| `wow.x6` | `$9000-$9FFF` | 4 KB | `35797f82` | `376bba29e88c16d95438fa996913b76581df0937` |
-| `wow.x7` | `$A000-$AFFF` | 4 KB | `ce404305` | `a52c6c7b77842f25c79515460be6b7ed959b5edb` |
-
-The low four ROMs occupy `$0000-$3FFF`. The high three occupy
-`$8000-$AFFF`; they contain later game code, graphics and tables, plus the
-resident sound and speech subsystem. The `$4000-$7FFF` gap is video RAM and is
-never packaged as ROM.
-
-Socket X8, mapped at `$B000-$BFFF`, is not populated in the standard game. The
-boot checksum loop explicitly skips it. A generated all-`$FF` `wow.x8` file is
-therefore a placeholder, not an eighth program ROM.
-
-## Game structure
-
-The normal game loop is driven by a native command stream selected for attract
-or active play. Its handlers initialize the dungeon, expand a compact maze
-record into work RAM, create the two player records and six enemy records,
-service timed events, draw status information, and advance the dungeon state.
-
-The main progression tracked by the source is:
-
-1. Build and draw the selected maze.
-2. Populate it with Burwors, then introduce the faster and more dangerous
-   Garwor and Thorwor enemies as the dungeon advances.
-3. Let Worluk enter after the regular monsters are cleared. Destroying it earns
-   double scoring in the next dungeon; allowing it to escape follows a separate
-   result path.
-4. Give the Wizard of Wor an opportunity to appear as the final adversary.
-5. Advance the dungeon number and select a new maze, with later Arena, Worlord,
-   and Pit behavior controlled by the progression state.
-
-`Dungeon_Number` at `$D302`, `Dungeon_Class` at `$D350`, `Maze_Index` at
-`$D318`, and the maze-selection flags beginning at `$D354` are the principal
-progression variables. The repository still treats some late-game selection
-and difficulty rules as active reverse-engineering work rather than presenting
-guesses as settled behavior.
 
 ## Project layout
 
 | Path | Contents |
 | --- | --- |
 | `src/` | Native Z80 program, equates, German and Klingon X11 sources |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [ROM inventory](docs/ROM-ARCHIVE-INVENTORY.md), [sound](docs/SOUND_MAP.md), [speech](docs/SPEECH_MAP.md), memory map and coding style |
-| `roms/original/` | Preserved original ROM inputs |
-| `tools/Lua/` | MAME sound and speech browsers |
+| `docs/` | docs, memory map |
+| `roms/original/` | mame ROM sets |
 | `images/` | Marquee and memory map |
 | `build.sh`, `build.bat` | Linux and Windows ROM builds |
 
-Generated assembly output is written below `src/zout/`; generated ROM members and ZIP archives are written below `roms/`.
-
 ## Build
-
-The source is built with Bruce Norskog's **zmac 1.3**. The Linux script also
-supports a modern zmac command line. Both scripts resolve the assembler from
-`ZMAC`, the repository's `tools/` directory, or `PATH`.
-
-- [zmac 1.3 for Windows](https://ballyalley.com/ml/ml_tools/Zmac13_win32.zip)
-- [zmac for Linux](https://ballyalley.com/ml/ml_tools/zmac-linux.zip)
-
-Both build scripts use the preserved SC-01 internal ROM at
-`roms/original/sc01.bin`. It is a device ROM and is not part of this reconstructed
-program source. When present, it is packaged as `sc01.bin` at the archive root.
-A build without this file continues but does not package speech.
 
 Linux:
 
 ```sh
 ./build.sh
-```
-
-To select an assembler explicitly:
-
-```sh
-ZMAC=/path/to/zmac ./build.sh
 ```
 
 Windows 10/11:
@@ -122,151 +38,34 @@ Windows 10/11:
 build.bat
 ```
 
-```bat
-set ZMAC=C:\path\to\zmac.exe
-build.bat
-```
-
-Both build scripts perform these steps:
-
-1. Assemble `src/wow_disassembly.asm` into a combined CPU image and listing.
-2. Extract the seven populated 4 KB ranges, skipping video RAM and the empty X8
-   socket.
-3. Package `wow.x1` through `wow.x7` and `sc01.bin`, when present, as
-   `roms/wow.zip`.
-
-Generated English-set files:
-
-```text
-src/zout/wow_disassembly.cim       # Linux combined image
-src/zout/wow_disassembly.hex       # Windows combined image
-src/zout/wow_disassembly.lst
-roms/wow.x1
-roms/wow.x2
-roms/wow.x3
-roms/wow.x4
-roms/wow.x5
-roms/wow.x6
-roms/wow.x7
-roms/wow.zip
-```
-
-## Run in MAME
-
-Keep the generated archive in `roms/` and point MAME at that directory:
-
-```sh
-mame wow -rompath roms
-```
-
-For a windowed run that skips the game-information screen:
-
-```sh
-mame -window -skip_gameinfo -rompath roms wow
-```
-
-The build reproduces the standard program members listed above. MAME may still
-report a missing speech device ROM if `sc01.bin` was not included.
-
-## Optional ROMs
-
-The X11 socket maps one 4 KB data ROM at `$C000-$CFFF`. It is not an executable
-program overlay. In foreign mode the resident program reads an X11 header that
-provides:
-
-| X11 address | Meaning |
-| ---: | --- |
-| `$C000-$C001` | Speech-fragment pointer-table address |
-| `$C002-$C003` | Speech-phrase pointer-table address |
-| `$C004-$C009` | Coinage values |
-| `$C00A` | Expected diagnostic checksum |
-| `$C00B-$C00C` | Alternate-font pointer |
-| `$C00D...` | Localized text records |
-
-The Language DIP switch is port `$13` bit 3: set selects resident English
-resources; clear selects the X11 tables. Text, speech, coinage, font selection,
-and the ROM diagnostic all honor that selection.
-
 Build the German set:
 
 ```sh
 ./build.sh --german
 ```
-
 Build the experimental Klingon set:
 
 ```sh
 ./build.sh --klingon
 ```
 
-The options are mutually exclusive and are also accepted by `build.bat`. The
-German build creates `roms/german.x11` and `roms/wowg.zip`. The Klingon build
-creates `roms/klingon.x11`, a project archive named `roms/wowk.zip`, and a
-MAME-compatible `roms/wowg.zip` alias whose X11 member is named
-`german.x11`.
+The most recent German or Klingon build determines the contents of
+`roms/wowg.zip`.
 
-Stock MAME runs either foreign-data archive through its `wowg` system:
+## Run in MAME
+
+```sh
+mame wow -window -rompath roms
+```
 
 ```sh
 mame wowg -rompath roms
 ```
 
-The most recent German or Klingon build determines the contents of
-`roms/wowg.zip`.
-
 ## Memory map
 
 ![WoW Z80 CPU memory map](images/wow-memory-map.png)
 
-| CPU range | Size | Read behavior | Write behavior |
-| --- | ---: | --- | --- |
-| `$0000-$3FFF` | 16 KB | Program ROM X1-X4 | Function Generator/Magic writes target video RAM at `$4000 + address` |
-| `$4000-$7FFF` | 16 KB | Direct video RAM | Direct video RAM |
-| `$8000-$AFFF` | 12 KB | Program ROM X5-X7 | ROM; writes have no normal program-storage role |
-| `$B000-$BFFF` | 4 KB | Empty X8 socket/open bus | Unmapped |
-| `$C000-$CFFF` | 4 KB | Optional X11 data ROM; open bus when absent | ROM |
-| `$D000-$D03F` | 64 bytes | Protected persistent RAM | Requires the `$A5` write-enable sequence through port `$5B` |
-| `$D040-$D3FF` | 960 bytes | Work RAM | Work RAM |
-| `$D400-$DFFF` | 3 KB | Unpopulated RAM expansion sockets | Unmapped on a standard board |
-| `$E000-$FFFF` | 8 KB | Open bus | Unmapped |
-
-The visible 320-by-204 framebuffer occupies `$4000-$7FBF` at 80 bytes per
-scanline. `$7FC0-$7FFF` is the non-visible video-RAM tail used as the permanent
-runtime stack margin. `SP` is initialized to `$8000`, so the first push writes
-at `$7FFF`. Boot and diagnostics temporarily set `SP` to `$D400`, placing that
-stack below it in work RAM.
-
-Reads and writes at `$0000-$3FFF` intentionally have different destinations.
-Reads fetch low program ROM; writes are intercepted by the Function Generator
-and modify the corresponding framebuffer byte at `$4000-$7FFF` according to
-the current Magic control state. The ROM devices themselves are never written.
-
-## RAM and I/O ownership
-
-### Known RAM ranges
-
-| RAM range | Ownership |
-| --- | --- |
-| `$D000-$D03F` | Write-protected persistent state, integrity words, bookkeeping, and credits; `Credits` is `$D03C` |
-| `$D040-$D053` | Timers, scheduler state, and early game workspace |
-| `$D054-$D073` | Player 1 actor record |
-| `$D074-$D093` | Player 2 actor record |
-| `$D094-$D177` | Six enemy actor records followed by the maze-expansion prebase |
-| `$D178-$D1B9` | 66-byte expanded maze cell map |
-| `$D1BA-$D23F` | Result effects, palette state, diagnostic/input snapshots, display state, and other game workspace |
-| `$D240-$D243` | Four sound-request bytes |
-| `$D244-$D245` | Sound-service gate and speech-active flag |
-| `$D246-$D281` | Primary sound engine: six modulator slots and one engine record |
-| `$D282-$D2BD` | Secondary sound engine: six modulator slots and one engine record |
-| `$D2BE-$D2D5` | Eight-record speech queue, active phoneme state, and queue pointers |
-| `$D2D6-$D2FF` | Remaining audio/game workspace; not every byte has a final semantic name |
-| `$D300-$D323` | Fast mirror of the persistent player and progression state |
-| `$D324-$D36D` | Coin, DIP, RNG, dungeon, maze-selection, and extended game state |
-| `$D36E-$D3FF` | General workspace and temporary boot-stack headroom; ownership is not fully resolved |
-
-The source deliberately distinguishes Z80 memory addresses from Z80 I/O port
-numbers. For example, `$D270` is a work-RAM engine record, while port `$18` is
-the hardware block-output path for the primary sound generator.
 
 ## I/O ports and video hardware
 
@@ -389,66 +188,9 @@ The high-ROM periodic service also contains an attract-mode service-switch
 sound/input diagnostic. It drives both sound generators from live cabinet and
 DIP input patterns while continuing to service the speech queue.
 
-## Reverse-engineering status
-
-- **Reproducible ROM build**  
-  Verified for the seven populated program ROMs listed above.
-
-- **CPU memory map**  
-  Complete at board-window level, including split-access low ROM, video RAM,
-  protected and work RAM, empty X8, and optional X11.
-
-- **Boot and diagnostics**  
-  Major paths named and documented, including VRAM, RAM, ROM, input, sound, and
-  crosshatch tests.
-
-- **Input and cabinet control**  
-  Port roles and active-low control paths identified. Several shared-port
-  details remain documented at hardware level rather than by schematic signal
-  name.
-
-- **Actor and maze state**  
-  Player and enemy records, compact maze selection, and the 66-byte expanded
-  maze map are identified.
-
-- **Sound**  
-  Dual engines, request banks, bytecode, work RAM, and event producers are
-  substantially mapped in `docs/SOUND_MAP.md`.
-
-- **Speech**  
-  Resident fragments and phrases, the queue, SC-01 playback, and the X11 ABI
-  are mapped in `docs/SPEECH_MAP.md`.
-
-- **Progression and game flow**  
-  Main command streams and core dungeon state are identified. Some late-game
-  selection and difficulty rules still use legacy labels.
-
-- **Graphics and remaining data**  
-  Major framebuffer, Function Generator, pattern-board, sprite, font, and
-  palette paths are identified; fine-grained data naming remains in progress.
-
-Unresolved addresses retain neutral labels instead of speculative names. New
-semantic names should be backed by concrete call sites, data flow, hardware
-behavior, or emulator traces.
 
 ## References
 
-### Original game and project documentation
-
-- [`docs/Wizard_of_Wor_ROM_and_Memory_Map.pdf`](docs/Wizard_of_Wor_ROM_and_Memory_Map.pdf) — repository ROM and board memory-map reference
 - [Meet Bob Ogdon, the Man Behind the Wizard](https://ballyalley.com/articles_and_news/Inside%20Gaming%20-%20Meet%20Bob%20Ogdon/Bob%20Ogdon%20Interview%20%28May%201982%29%28Electronic%20Games%29.pdf) — Arnie Katz, Electronic Games, May 1982, pp. 44–45
 - [Bob Ogdon interview](https://www.atariarchive.org/an-interview-with-bob-ogdon/) — arcade and home game development recollections
 - [Tom McHugh interview](https://thehistoryofhowweplay.wordpress.com/2018/04/03/interview-tom-mchugh/) — game programming and design recollections
-- [Wizard of Wor](https://en.wikipedia.org/wiki/Wizard_of_Wor) — release history, credited designers, and gameplay overview
-
-### Emulator source
-
-- [MAME source repository](https://github.com/mamedev/mame) — current machine definition, ROM metadata, Astrocade devices, SC-01 emulation, and input configuration
-- [MAME project](https://www.mamedev.org/) — emulator releases and documentation
-
-### Hardware and development tools
-
-- [Bally Alley arcade documentation](https://ballyalley.com/documentation/Arcade_Games/Arcade_Games.html) — Astrocade-derived arcade hardware references and manuals
-- [Bally Alley machine-language tools](https://ballyalley.com/ml/ml_tools/) — archived zmac downloads and related tools
-- [`docs/SOUND_MAP.md`](docs/SOUND_MAP.md) — repository sound-hardware and software-engine analysis
-- [`docs/SPEECH_MAP.md`](docs/SPEECH_MAP.md) — repository speech-data and SC-01 playback analysis
