@@ -27,6 +27,31 @@ The IY stream pointer, native handler addresses and hardware-stack continuations
 
 Bob Ogdon recalled working on the arcade game and adapting it to the home system in his [Atari Archive interview](https://www.atariarchive.org/an-interview-with-bob-ogdon/). Tom McHugh also recalled programming the arcade game and its variations in his [2018 interview](https://thehistoryofhowweplay.wordpress.com/2018/04/03/interview-tom-mchugh/). These accounts establish their involvement, but do not identify who designed the command interpreter or establish the original development toolchain. The runtime classification is based on the surviving ROMs and reconstructed source.
 
+## Attract Command Stream
+
+The complete `$0F70–$10FC` stream (397 bytes, 85 commands) is now expressed as handler words and typed operands in the source. All in-range branch and timer-resume targets land on decoded command boundaries. The original bytes were checked by a source-level operand decode/re-encode; a zmac build and ROM hash regression are still required.
+
+| Handler | Address | Inline operands |
+| --- | --- | --- |
+| `Stream_Print_Buffer_With_Orientation` | `$0781` | byte, word, word |
+| `Stream_Print_Explicit_Text` | `$07CA` | word, byte, word, word, byte |
+| `Stream_Print_Localized_At_Address` | `$07D9` | byte, word, word, byte |
+| `Stream_Print_Localized_Row` | `$07E4` | byte, byte, byte, byte |
+| `Stream_Write_Byte` | `$0807` | byte, word |
+| `Stream_Write_Word` | `$080C` | word, word |
+| `Stream_Jump_If_Zero` | `$0820` | word, word |
+| `Stream_Jump_If_Nonzero` | `$082B` | word, word |
+| `Stream_Jump_If_Immediate_GE_Byte` | `$0836` | byte, word, word |
+| `Stream_Jump_If_System_Input_Mask` | `$0842` | byte, word |
+| `Stream_Start_Timer_Group_2` | `$084F` | byte |
+| `Stream_Start_Timer_Group_1` | `$085A` | byte, word |
+| `Stream_Jump` | `$0868` | word |
+| `Enter_Nested_Command_Stream` | `$08A0` | word |
+| `Fetch_Sound_Request_From_Stream` | `$16EC` | byte |
+| `Stream_Request_Randomized_Speech` | `$1752` | byte, byte |
+
+All words are little-endian. A handler may redirect IY instead of advancing to the next command; nested streams save the parent IY. Numeric native handler addresses in the listing are retained until their roles are established. The initial attract path clears the mode-specific state at `$D349`, reads the attract-sound and starting-lives DIP settings, saves persistent state and enters the nested stream at `$15FE`. The credit-check and prompt loops use branches on `Credits`, `Free_Play_Enabled` and `Game_Mode`. At `$10D4`, the stream posts sound request `$08` (R1.B3) before entering `$1523`; the event name remains to be established.
+
 ## Further Analysis
 
 Complete the command vocabulary and decode the attract and gameplay streams with handler-specific operand widths. Compare the resulting execution contract with the recovered DNA TERSE interpreters. The present analysis is static and source-correlated; a full reachability analysis and runtime trace remain future work.

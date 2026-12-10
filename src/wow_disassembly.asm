@@ -1306,6 +1306,8 @@ L0779:      out     (COL3L),a
 ;*********************************************************
 ;
             nop
+; Operands: byte count, two orientation-specific addresses.
+Stream_Print_Buffer_With_Orientation:
 L0781:      call    Stream_Fetch_Byte_B
             call    Stream_Select_Address_By_Orientation
             xor     a
@@ -1374,6 +1376,8 @@ L07B6:      pop     hl
 ;
 ; Continue a display-stream command with an explicit destination, length, and
 ; alternate address pair.
+; Operands: text address, byte count, two display addresses, attribute byte.
+Stream_Print_Explicit_Text:
 L07CA:
             call    Stream_Fetch_Word_DE
             call    Stream_Fetch_Byte_B
@@ -1381,12 +1385,15 @@ L07CA:
 L07D3:      call    Stream_Fetch_Byte_A
             jp      Print_String_With_Cabinet_Orientation
 ;
+; Operands: text record ID, two display addresses, attribute byte.
+Stream_Print_Localized_At_Address:
             call    Stream_Fetch_Byte_B
             call    Stream_Select_Address_By_Orientation
             call    Select_Localized_Text_Record
             jr      L07D3
 ;
-; Select a localized text record and continue the current display command.
+; Operands: text record ID, two row bytes, attribute byte.
+Stream_Print_Localized_Row:
             call    Stream_Fetch_Byte_B
             call    Select_Localized_Text_Record
             sub     $29
@@ -1416,6 +1423,8 @@ Stream_Write_Byte:
 
 ;
 ; Write an immediate word to a stream-selected address.
+; Operands: little-endian value, little-endian destination.
+Stream_Write_Word:
 L080C:      call    Stream_Fetch_Word_DE
 L080F:      call    Stream_Fetch_Word_HL
             ld      (hl),e
@@ -1428,6 +1437,8 @@ L080F:      call    Stream_Fetch_Word_HL
             cp      (hl)
             ret     z
             jr      L083E
+; Operands: test address, stream target. Branch if the tested byte is zero.
+Stream_Jump_If_Zero:
             call    Stream_Fetch_Word_DE
 L0823:      call    Stream_Fetch_Word_HL
             ld      a,(de)
@@ -1443,6 +1454,8 @@ Stream_Jump_If_Nonzero:
             and     a
             ret     z
             jr      L086E
+; Operands: immediate byte, test address, target. Branch if immediate >= memory.
+Stream_Jump_If_Immediate_GE_Byte:
             call    Stream_Fetch_Byte_A_Then_Word_HL
             call    Stream_Fetch_Word_DE
             cp      (hl)
@@ -1450,12 +1463,16 @@ Stream_Jump_If_Nonzero:
 L083E:      push    de
             pop     iy
             ret
+; Operands: system-input mask, stream target. Branch if masked input is nonzero.
+Stream_Jump_If_System_Input_Mask:
             in      a, (COINPORT)
             and     (iy+$00)
             inc     iy
             call    Stream_Fetch_Word_HL
             ret     z
             jr      L086E
+; Operand: timer count.
+Stream_Start_Timer_Group_2:
             xor     a
             ld      (LD050),a
             call    Stream_Fetch_Byte_A
@@ -1472,6 +1489,8 @@ Stream_Start_Timer_Group_1:
             ld      (LD051),hl
             ld      (Timer_Group_1_Start),a
             ret
+; Operand: unconditional stream target.
+Stream_Jump:
             ld      l,(iy+$00)
             ld      h,(iy+$01)
 L086E:      push    hl
@@ -2633,56 +2652,256 @@ L0F6E:      ld      (hl),c
 
 ; Command stream data begins at $0F70. The game stream begins at $10FD.
 ATTRACT_COMMAND_STREAM:
-            DB      $07,$08,$00,$49,$D3,$81,$17,$92
-            DB      $17,$84,$16,$A0,$08,$FE,$15,$0C
-            DB      $08,$00,$00,$00,$D3,$D5,$18,$07
-            DB      $08,$0C,$E1,$D1,$CA,$07,$DA,$32
-            DB      $14,$14,$00,$0B,$08,$04,$CA,$07
-            DB      $23,$33,$13,$15,$05,$0A,$03,$04
-            DB      $E4,$07,$02,$28,$A1,$0C,$97,$16
-            DB      $07,$08,$32,$CB,$D1,$20,$08,$4F
-            DB      $D3,$B8,$0F,$07,$08,$33,$CB,$D1
-            DB      $CA,$07,$CB,$D1,$0A,$89,$11,$6E
-            DB      $2D,$0C,$07,$08,$35,$CB,$D1,$20
-            DB      $08,$4F,$D3,$D2,$0F,$07,$08,$37
-            DB      $CB,$D1,$CA,$07,$CB,$D1,$0A,$B1
-            DB      $11,$96,$2D,$0C,$D4,$19,$5A,$08
-            DB      $08,$3E,$10,$20,$08,$3C,$D0,$F3
-            DB      $0F,$07,$08,$01,$44,$D2,$5A,$08
-            DB      $03,$3E,$10,$84,$16,$2B,$08,$3C
-            DB      $D0,$34,$10,$2B,$08,$48,$D3,$34
-            DB      $10,$E4,$07,$01,$B0,$B9,$0C,$8F
-            DB      $19,$A0,$08,$23,$15,$2B,$08,$03
-            DB      $D3,$E6,$10,$4F,$08,$1E,$61,$1F
-            DB      $81,$07,$0F,$19,$37,$06,$3A,$94
-            DB      $19,$A0,$08,$23,$15,$2B,$08,$03
-            DB      $D3,$E6,$10,$4F,$08,$1E,$61,$1F
-            DB      $68,$08,$F3,$0F,$E4,$07,$0F,$B0
-            DB      $B9,$0C,$68,$08,$07,$10,$2B,$08
-            DB      $3C,$D0,$52,$10,$A0,$08,$7B,$13
-            DB      $2B,$08,$03,$D3,$E6,$10,$68,$08
-            DB      $70,$0F,$73,$17,$93,$00,$84,$16
-            DB      $BC,$16,$61,$1F,$AE,$08,$0C,$08
-            DB      $00,$00,$1B,$D3,$0C,$08,$00,$00
-            DB      $1D,$D3,$07,$08,$00,$02,$D3,$52
-            DB      $17,$08,$07,$E4,$07,$0A,$20,$A2
-            DB      $0C,$E4,$07,$05,$38,$8A,$0C,$5A
-            DB      $08,$0F,$68,$13,$03,$17,$CA,$07
-            DB      $CB,$D1,$02,$22,$00,$CD,$3C,$08
-            DB      $D9,$07,$12,$28,$00,$C7,$3C,$0C
-            DB      $E4,$07,$03,$50,$72,$08,$E4,$07
-            DB      $05,$78,$4A,$0C,$36,$08,$01,$3C
-            DB      $D0,$B5,$10,$E4,$07,$04,$90,$32
-            DB      $04,$68,$08,$C7,$10,$E4,$07,$06
-            DB      $90,$32,$04,$E4,$07,$07,$A0,$22
-            DB      $04,$E4,$07,$17,$B0,$12,$04,$C7
-            DB      $16,$2F,$1E,$EC,$16,$20,$20,$08
-            DB      $53,$D3,$D7,$10,$EC,$16,$08,$A0
-            DB      $08,$23,$15,$4F,$08,$02,$61,$1F
-            DB      $20,$08,$03,$D3,$D7,$10,$07,$08
-            DB      $01,$44,$D2,$93,$00,$A0,$08,$FE
-            DB      $15,$0C,$08,$00,$00,$1B,$D3,$0C
-            DB      $08,$00,$00,$1D,$D3
+; $0F70-$10FC: native handler words followed by handler-specific operands.
+; Numeric handler addresses retain their original values pending semantic naming.
+            DW      Stream_Write_Byte ; $0F70
+            DB      $00
+            DW      $D349
+            DW      Read_Attract_Sound_DIP ; $0F75
+            DW      Read_Starting_Lives_DIP ; $0F77
+            DW      Save_Persistent_Game_State ; $0F79
+            DW      Enter_Nested_Command_Stream ; $0F7B
+            DW      $15FE
+            DW      Stream_Write_Word ; $0F7F
+            DW      $0000
+            DW      P1_Lives
+            DW      $18D5 ; $0F85
+            DW      Stream_Write_Byte ; $0F87
+            DB      $0C
+            DW      $D1E1
+            DW      Stream_Print_Explicit_Text ; $0F8C
+            DW      $32DA
+            DB      $14
+            DW      $0014
+            DW      $080B
+            DB      $04
+            DW      Stream_Print_Explicit_Text ; $0F96
+            DW      $3323
+            DB      $13
+            DW      $0515
+            DW      $030A
+            DB      $04
+            DW      Stream_Print_Localized_Row ; $0FA0
+            DB      $02
+            DB      $28
+            DB      $A1
+            DB      $0C
+            DW      Load_Worriors_Text_Buffer ; $0FA6
+            DW      Stream_Write_Byte ; $0FA8
+            DB      $32
+            DW      $D1CB
+            DW      Stream_Jump_If_Zero ; $0FAD
+            DW      Starting_Lives_Dip
+            DW      Attract_Stream_0FB8
+            DW      Stream_Write_Byte ; $0FB3
+            DB      $33
+            DW      $D1CB
+Attract_Stream_0FB8:
+            DW      Stream_Print_Explicit_Text ; $0FB8
+            DW      $D1CB
+            DB      $0A
+            DW      $1189
+            DW      $2D6E
+            DB      $0C
+            DW      Stream_Write_Byte ; $0FC2
+            DB      $35
+            DW      $D1CB
+            DW      Stream_Jump_If_Zero ; $0FC7
+            DW      Starting_Lives_Dip
+            DW      Attract_Stream_0FD2
+            DW      Stream_Write_Byte ; $0FCD
+            DB      $37
+            DW      $D1CB
+Attract_Stream_0FD2:
+            DW      Stream_Print_Explicit_Text ; $0FD2
+            DW      $D1CB
+            DB      $0A
+            DW      $11B1
+            DW      $2D96
+            DB      $0C
+            DW      $19D4 ; $0FDC
+            DW      Stream_Start_Timer_Group_1 ; $0FDE
+            DB      $08
+            DW      Attract_Stream_103E
+            DW      Stream_Jump_If_Zero ; $0FE3
+            DW      Credits
+            DW      Attract_Stream_0FF3
+            DW      Stream_Write_Byte ; $0FE9
+            DB      $01
+            DW      Sound_Service_Enabled
+            DW      Stream_Start_Timer_Group_1 ; $0FEE
+            DB      $03
+            DW      Attract_Stream_103E
+Attract_Stream_0FF3:
+            DW      Save_Persistent_Game_State ; $0FF3
+            DW      Stream_Jump_If_Nonzero ; $0FF5
+            DW      Credits
+            DW      Attract_Stream_1034
+            DW      Stream_Jump_If_Nonzero ; $0FFB
+            DW      Free_Play_Enabled
+            DW      Attract_Stream_1034
+            DW      Stream_Print_Localized_Row ; $1001
+            DB      $01
+            DB      $B0
+            DB      $B9
+            DB      $0C
+Attract_Stream_1007:
+            DW      $198F ; $1007
+            DW      Enter_Nested_Command_Stream ; $1009
+            DW      $1523
+            DW      Stream_Jump_If_Nonzero ; $100D
+            DW      Game_Mode
+            DW      Attract_Stream_10E6
+            DW      Stream_Start_Timer_Group_2 ; $1013
+            DB      $1E
+            DW      $1F61 ; $1016
+            DW      Stream_Print_Buffer_With_Orientation ; $1018
+            DB      $0F
+            DW      $3719
+            DW      $3A06
+            DW      $1994 ; $101F
+            DW      Enter_Nested_Command_Stream ; $1021
+            DW      $1523
+            DW      Stream_Jump_If_Nonzero ; $1025
+            DW      Game_Mode
+            DW      Attract_Stream_10E6
+            DW      Stream_Start_Timer_Group_2 ; $102B
+            DB      $1E
+            DW      $1F61 ; $102E
+            DW      Stream_Jump ; $1030
+            DW      Attract_Stream_0FF3
+Attract_Stream_1034:
+            DW      Stream_Print_Localized_Row ; $1034
+            DB      $0F
+            DB      $B0
+            DB      $B9
+            DB      $0C
+            DW      Stream_Jump ; $103A
+            DW      Attract_Stream_1007
+Attract_Stream_103E:
+            DW      Stream_Jump_If_Nonzero ; $103E
+            DW      Credits
+            DW      Attract_Stream_1052
+            DW      Enter_Nested_Command_Stream ; $1044
+            DW      $137B
+            DW      Stream_Jump_If_Nonzero ; $1048
+            DW      Game_Mode
+            DW      Attract_Stream_10E6
+            DW      Stream_Jump ; $104E
+            DW      ATTRACT_COMMAND_STREAM
+Attract_Stream_1052:
+            DW      Restart_Dispatcher ; $1052
+            DW      Initialize_Interrupt_Vector_And_Palette ; $1054
+            DW      Save_Persistent_Game_State ; $1056
+            DW      Start_Foreground_Palette_Fade_Out ; $1058
+            DW      $1F61 ; $105A
+            DW      Sys_Init ; $105C
+            DW      Stream_Write_Word ; $105E
+            DW      $0000
+            DW      $D31B
+            DW      Stream_Write_Word ; $1064
+            DW      $0000
+            DW      $D31D
+            DW      Stream_Write_Byte ; $106A
+            DB      $00
+            DW      Dungeon_Number
+            DW      Stream_Request_Randomized_Speech ; $106F
+            DB      $08
+            DB      $07
+            DW      Stream_Print_Localized_Row ; $1073
+            DB      $0A
+            DB      $20
+            DB      $A2
+            DB      $0C
+            DW      Stream_Print_Localized_Row ; $1079
+            DB      $05
+            DB      $38
+            DB      $8A
+            DB      $0C
+            DW      Stream_Start_Timer_Group_1 ; $107F
+            DB      $0F
+            DW      $1368
+            DW      Format_Credits_For_Display ; $1084
+            DW      Stream_Print_Explicit_Text ; $1086
+            DW      $D1CB
+            DB      $02
+            DW      $0022
+            DW      $3CCD
+            DB      $08
+            DW      Stream_Print_Localized_At_Address ; $1090
+            DB      $12
+            DW      $0028
+            DW      $3CC7
+            DB      $0C
+            DW      Stream_Print_Localized_Row ; $1098
+            DB      $03
+            DB      $50
+            DB      $72
+            DB      $08
+            DW      Stream_Print_Localized_Row ; $109E
+            DB      $05
+            DB      $78
+            DB      $4A
+            DB      $0C
+            DW      Stream_Jump_If_Immediate_GE_Byte ; $10A4
+            DB      $01
+            DW      Credits
+            DW      Attract_Stream_10B5
+            DW      Stream_Print_Localized_Row ; $10AB
+            DB      $04
+            DB      $90
+            DB      $32
+            DB      $04
+            DW      Stream_Jump ; $10B1
+            DW      Attract_Stream_10C7
+Attract_Stream_10B5:
+            DW      Stream_Print_Localized_Row ; $10B5
+            DB      $06
+            DB      $90
+            DB      $32
+            DB      $04
+            DW      Stream_Print_Localized_Row ; $10BB
+            DB      $07
+            DB      $A0
+            DB      $22
+            DB      $04
+            DW      Stream_Print_Localized_Row ; $10C1
+            DB      $17
+            DB      $B0
+            DB      $12
+            DB      $04
+Attract_Stream_10C7:
+            DW      Start_Foreground_Palette_Fade_In ; $10C7
+            DW      $1E2F ; $10C9
+            DW      Fetch_Sound_Request_From_Stream ; $10CB
+            DB      $20
+            DW      Stream_Jump_If_Zero ; $10CE
+            DW      $D353
+            DW      Attract_Stream_10D7
+            DW      Fetch_Sound_Request_From_Stream ; $10D4
+            DB      $08
+Attract_Stream_10D7:
+            DW      Enter_Nested_Command_Stream ; $10D7
+            DW      $1523
+            DW      Stream_Start_Timer_Group_2 ; $10DB
+            DB      $02
+            DW      $1F61 ; $10DE
+            DW      Stream_Jump_If_Zero ; $10E0
+            DW      Game_Mode
+            DW      Attract_Stream_10D7
+Attract_Stream_10E6:
+            DW      Stream_Write_Byte ; $10E6
+            DB      $01
+            DW      Sound_Service_Enabled
+            DW      Initialize_Interrupt_Vector_And_Palette ; $10EB
+            DW      Enter_Nested_Command_Stream ; $10ED
+            DW      $15FE
+            DW      Stream_Write_Word ; $10F1
+            DW      $0000
+            DW      $D31B
+            DW      Stream_Write_Word ; $10F7
+            DW      $0000
+            DW      $D31D
 GAME_COMMAND_STREAM:
             DB      $2B,$08,$D9
             DB      $D1,$CD,$12,$75,$16,$84,$16,$A3
@@ -3094,6 +3313,8 @@ L1741:      dec     de
             inc     de
 L174D:      ld      a,$0C
             jp      Print_String_With_Cabinet_Orientation
+; Operands: base phrase ID, random mask. Request base OR (random AND mask).
+Stream_Request_Randomized_Speech:
             ld      b,(iy+$00)
             inc     iy
             call    Random_Byte
