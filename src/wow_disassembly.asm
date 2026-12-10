@@ -2153,7 +2153,7 @@ Check_Player_Projectile_Hits:      ld      a,(iy+$13)
             bit     5,a
             ret     z
             call    Test_Projectile_Against_Actor
-            call    L0E0B
+            call    Test_Projectile_Interception
             ld      a,$06
 L0C39:      push    af
             call    Select_Enemy_Record_IX
@@ -2259,7 +2259,7 @@ L0CF3:      add     a,(hl)
             daa
             ld      (hl),a
             ret
-L0CFC:      ld      a,(LD1EB)
+L0CFC:      ld      a,(Special_Encounter_Active)
             and     a
             jr      z,L0CEA
 L0D02:      ld      (LD352),a
@@ -2389,16 +2389,16 @@ L0DCF:      and     a
 ;
 ; Bit 2 set selects the non-player death request from the active special-actor
 ; state:
-;   LD1EB = 0                    -> R3.B1  MONSTER DEATH
-;   LD1EB != 0, LD1C6 = 0        -> R3.B0  WORLUK DEATH
-;   LD1EB != 0, LD1C6 != 0       -> R4.B0  WIZARD DEATH
+;   Special_Encounter_Active = 0                    -> R3.B1  MONSTER DEATH
+;   Special_Encounter_Active != 0, LD1C6 = 0        -> R3.B0  WORLUK DEATH
+;   Special_Encounter_Active != 0, LD1C6 != 0       -> R4.B0  WIZARD DEATH
 ;*****************************************************************************
 Request_Actor_Death_Sound:
 L0DD6:      bit     2,(ix+$07)
             ld      hl,Sound_Request_2     ; Request bank 2
             jr      z,L0DFA
             inc     hl                  ; -> Sound_Request_3
-            ld      a,(LD1EB)
+            ld      a,(Special_Encounter_Active)
             and     a
             ld      a,$02               ; R3.B1 - MONSTER DEATH
             jr      z,L0DF7
@@ -2423,7 +2423,8 @@ L0DFA:      set     0,(hl)              ; Sound_Request_2 bit 0 (R2.B0) - PLAYER
             and     $07
             or      $38
             jp      Speech_Request_Entry
-L0E0B:      ld      a,(ix+$15)
+; Test projectile coordinate separation within eight units on each axis.
+Test_Projectile_Interception:      ld      a,(ix+$15)
             sub     (iy+$15)
             add     a,$08
             cp      $11
@@ -4126,7 +4127,7 @@ Draw_Maze_Cell_And_Advance: ; L1813 (legacy address)
 ; alternate red expansion color otherwise, then enable Magic EXPAND+OR.
 Configure_Maze_Draw_Mode: ; L181D (legacy address)
             di
-            ld      a,(LD1EB)
+            ld      a,(Special_Encounter_Active)
             and     a
             ld      a,$0C
             jr      nz,L1828
@@ -4319,7 +4320,8 @@ Pattern_Board_Blit_Rectangle: ; L191B (legacy address)
 ;******************************************************************************************
 Vertical_Line_Source_Pattern:
             DB      $FF,$00        ; Solid source byte followed by blank padding
-L1939:      ld      hl,(LD31B)
+; Compare the two player scores and insert qualifying entries into persistent tables.
+Update_Persistent_Score_Tables:      ld      hl,(LD31B)
             push    hl
             ld      de,LD319
             push    de
@@ -4882,7 +4884,8 @@ Life_Display_Record_3A:
             DB      $E2,$9C,$38,$A6,$0A,$05,$00
 Life_Display_Record_3B:
             DB      $A2,$F6,$38,$EA,$0A,$FB,$FF,$00
-L1E9F:      ld      a,(LD1D7)
+; Reinitialize inactive player records that still have reserve lives.
+Service_Player_Respawns:      ld      a,(LD1D7)
             and     a
             ret     z
             ld      hl,P1_Actor_Record
@@ -4906,7 +4909,7 @@ L1EBE:      ld      (LD1EF),a
             ld      a,$10
             jr      z,L1ED3
             ld      a,$20
-L1ED3:      call    L1EF3
+L1ED3:      call    Initialize_Player_Entry_Record
 L1ED6:      ld      hl,P2_Actor_Record
             bit     7,(hl)
             ret     nz
@@ -4920,7 +4923,8 @@ L1ED6:      ld      hl,P2_Actor_Record
             ld      a,$02
             ld      (LD044),a
             ld      a,$20
-L1EF3:      ld      c,$00
+; Populate the common player record and initial display data.
+Initialize_Player_Entry_Record:      ld      c,$00
             push    hl
             inc     hl
             ld      (hl),c
@@ -4966,7 +4970,7 @@ L1F2A:      ld      b,$04
             di
             ld      a,$20
             out     (MAGIC),a
-            ld      a,(LD1EB)
+            ld      a,(Special_Encounter_Active)
             and     a
             ld      c,$55
 L1F37:      jr      z,L1F3B
@@ -5021,7 +5025,7 @@ Repeat_Game_Service_Command:
             call    Check_Player_Against_Enemy_Actors
             call    Advance_Actor_Animation
             call    Service_Actor_Movement
-            ld      a,(LD1DF)
+            ld      a,(Dungeon_End_Pending)
             and     a
 L1F90:      call    z,Check_Player_2_Fire_Edge
             pop     hl
@@ -5038,7 +5042,7 @@ L1F94:      bit     1,(hl)
             call    Service_Actor_Movement
             xor     a
             ld      (LD1DA),a
-            ld      a,(LD1DF)
+            ld      a,(Dungeon_End_Pending)
             and     a
             call    z,Check_Player_1_Fire_Edge
             pop     hl
@@ -5094,12 +5098,12 @@ Service_Periodic_Game_Work:      ld      a,$04
             call    Random_Byte
             call    Update_Enemy_Movement_Request_Flags
             call    Service_Enemy_Visibility
-            call    L22FD
+            call    Service_Enemy_Firing
             call    Refresh_Enemy_Radar
-            call    L1E9F
+            call    Service_Player_Respawns
             call    Sound_Request_Dispatch_Entry
             call    Check_All_Player_Lives_Exhausted
-            call    L2C15
+            call    Service_Dungeon_Completion
             call    L1A0B
             jp      Service_Status_Display_Updates
             nop
@@ -5156,7 +5160,7 @@ Dispatch_Expired_Timers:      ld      hl,Second_Timer_Event_Bits
             pop     af
             rra
             push    af
-            call    c,L284D
+            call    c,Service_Enemy_Speed_Increase
             pop     af
             rra
             push    af
@@ -5182,7 +5186,7 @@ Dispatch_Frame_Timer_Events:      ld      hl,Frame_Timer_Event_Bits
             pop     af
             rra
             push    af
-            call    c,L28CD
+            call    c,Service_Wizard_Appearance
             pop     af
             rra
             push    af
@@ -5417,7 +5421,7 @@ Read_Player_2_Or_Automatic_Input:
             in      a, (P2PORT)
             ld      hl,LD04A
             call    Decode_Player_Control_And_Fire
-            call    c,L289D
+            call    c,Align_Actor_Speed_And_Position
 L226F:      ld      a,d
             ld      (P2_Input_State),a
             ret
@@ -5431,7 +5435,7 @@ Read_Player_1_Or_Automatic_Input:
             in      a, (P1PORT)
             ld      hl,LD04B
             call    Decode_Player_Control_And_Fire
-            call    c,L289D
+            call    c,Align_Actor_Speed_And_Position
 L2289:      ld      a,d
             ld      (P1_Input_State),a
             ret
@@ -5500,7 +5504,8 @@ L22F4:      ld      bc,L01FF
             jp      printstr
 Status_Glyph_Data:
             DB      $5C,$61,$00    ; Two custom display glyphs and terminator
-L22FD:      ld      a,(LD1C6)
+; Check six enemies against both player records, preserving interpreter IY.
+Service_Enemy_Firing:      ld      a,(LD1C6)
 L2300:      and     a
             ret     nz
             ld      a,$06
@@ -5518,11 +5523,11 @@ L2318:      pop     af
             ret
 ; Use P2 input and its previous-input byte.
 Check_Player_2_Fire_Edge:      ld      a,(P2_Input_State)
-            ld      hl,LD1E6
+            ld      hl,Previous_P2_Fire_Input
             jr      Check_Fire_Input_Transition
 ; Use P1 input and its previous-input byte.
 Check_Player_1_Fire_Edge:      ld      a,(P1_Input_State)
-            ld      hl,LD1E7
+            ld      hl,Previous_P1_Fire_Input
 ; Latch input and require a rising bit-5 edge, eligible actor and inactive projectile.
 Check_Fire_Input_Transition:      bit     5,(hl)
             ld      (hl),a
@@ -5634,7 +5639,7 @@ Post_Player_Fire_Sound:
             ret
 Post_NonPlayer_Fire_Sound:
 L23F3:      inc     hl                  ; -> Sound_Request_3
-            ld      a,(LD1EB)
+            ld      a,(Special_Encounter_Active)
             and     a
             ld      a,$08
             jr      z,L240A
@@ -5847,7 +5852,7 @@ L2561:      ld      a,(LD1EA)
             ld      a,$04
             jr      z,L256B
             ld      a,$08
-L256B:      jp      L2609
+L256B:      jp      Store_Enemy_Direction_Request
 ; Service enemy direction selection and its delay/state fields; HL/DE refer to player records.
 Update_Enemy_Direction_State:      ld      a,(ix+$00)
             ld      b,a
@@ -5878,7 +5883,7 @@ L2598:      ld      a,(ix+$01)
 L25A4:      ld      a,(LD1C6)
             and     a
             jr      nz,L25B2
-            ld      a,(LD1EB)
+            ld      a,(Special_Encounter_Active)
             and     a
             jr      nz,L2556
             jr      L25B9
@@ -5889,7 +5894,7 @@ L25B2:      ld      a,(LD1EA)
 L25B9:      ld      a,(hl)
             and     $98
             cp      $80
-            jr      z,L25ED
+            jr      z,Choose_Direction_Toward_Player
             ex      de,hl
             ld      a,(hl)
             ex      de,hl
@@ -5910,12 +5915,13 @@ L25DD:      bit     2,a
             ld      a,$04
             jr      z,L25E5
             ld      a,$08
-L25E5:      jr      L2609
+L25E5:      jr      Store_Enemy_Direction_Request
 L25E7:      ex      de,hl
-            call    L25ED
+            call    Choose_Direction_Toward_Player
             ex      de,hl
             ret
-L25ED:      push    hl
+; Compare target HL coordinates with IX; select one horizontal and one vertical direction bit.
+Choose_Direction_Toward_Player:      push    hl
             ld      bc,$0004
             add     hl,bc
             ld      a,(hl)
@@ -5931,13 +5937,15 @@ L25FC:      inc     hl
             jr      nc,L2608
             ld      a,$01
 L2608:      pop     hl
-L2609:      or      b
+; Merge requested direction bits into the low nibble of actor control state.
+Store_Enemy_Direction_Request:      or      b
             ld      b,a
             ld      a,(ix+$01)
             and     $F0
             or      b
             ld      (ix+$01),a
-L2614:      ld      a,(ix+$02)
+; Use actor speed/state to select a random delay mask ($FF/$7F/$3F/$1F).
+Set_Random_Enemy_Direction_Delay:      ld      a,(ix+$02)
             ld      b,$FF
             cp      $10
             jr      c,L262B
@@ -5983,7 +5991,7 @@ L2667:      and     $3F
             ld      c,(hl)
             inc     hl
             ld      b,(hl)
-            call    L30C7
+            call    Select_Actor_Display_Buffer
             ld      a,(ix+$01)
             or      $23
             ld      (hl),a
@@ -6236,7 +6244,8 @@ L283D:      ld      hl,LD18E
             ld      hl,Status_Display_Update_Flags
             set     1,(hl)
             ret
-L284D:      ld      a,$07
+; Rearm the seven-second timer; advance the escalation counter and select a dungeon-dependent speed ceiling.
+Service_Enemy_Speed_Increase:      ld      a,$07
             ld      (LD045),a           ;
             ld      a,(Dungeon_Number)
             dec     a
@@ -6248,10 +6257,10 @@ L285C:      cp      $05
             jr      nc,L286A
             ld      c,a
             ld      b,$00
-            ld      hl,L2882
+            ld      hl,Enemy_Speed_Escalation_Thresholds
             add     hl,bc
             ld      e,(hl)
-L286A:      ld      hl,LD1E9
+L286A:      ld      hl,Enemy_Speed_Escalation_Count
             inc     (hl)
             ld      a,(hl)
             cp      e
@@ -6260,16 +6269,16 @@ L286A:      ld      hl,LD1E9
 L2874:      ld      a,$06
 L2876:      push    af
             call    Select_Enemy_Record_IX
-            call    L2887
+            call    Increase_Enemy_Speed
             pop     af
             dec     a
             jr      nz,L2876
             ret
-L2882:      dec     b
-            ld      b,$04
-            inc     bc
-            ld      (bc),a
-L2887:      ld      a,(ix+$00)
+; Dungeon 1-5 escalation thresholds, indexed by Dungeon_Number - 1.
+Enemy_Speed_Escalation_Thresholds:
+            DB      $05,$06,$04,$03,$02
+; Double eligible active enemy speed below the selected ceiling.
+Increase_Enemy_Speed:      ld      a,(ix+$00)
             and     $88
             cp      $80
             ret     nz
@@ -6280,7 +6289,8 @@ L288F:      ld      a,(ix+$02)
             res     6,(ix+$00)
             cp      $10
             jr      c,L289F
-L289D:      and     $F0
+; Mask speed to its upper nibble and align coordinates for faster movement.
+Align_Actor_Speed_And_Position:      and     $F0
 L289F:      ld      (ix+$02),a
             cp      $20
             ret     c
@@ -6294,17 +6304,20 @@ L28AB:      ld      a,(ix+$04)
             and     b
             ld      (ix+$06),a
             ret
-L28BA:      ld      a,$2D
+; Set appearance gate and timer to $2D.
+Reset_Wizard_Appearance_Timer:      ld      a,$2D
             ld      (hl),a
             ld      (LD04E),a
-L28C0:      ld      ix,Enemy_1_Actor_Record
+; Clear the first enemy slot's active state and set secondary bit 7.
+Deactivate_Special_Actor:      ld      ix,Enemy_1_Actor_Record
             ld      (ix+$00),$00
             set     7,(ix+$08)
             ret
-L28CD:      ld      hl,LD1C7
+; Consume the appearance gate and choose a position relative to an eligible player.
+Service_Wizard_Appearance:      ld      hl,Wizard_Appearance_Gate
             ld      a,(hl)
             and     a
-            jr      z,L28BA
+            jr      z,Reset_Wizard_Appearance_Timer
             ld      (hl),$00
             ld      a,(LD1C8)
             and     a
@@ -6349,10 +6362,10 @@ L2918:      ld      a,l
             push    hl
             pop     ix
             ld      hl,LD1F3
-            call    L29AB
+            call    Convert_Grid_Index_To_Coordinate
             ld      c,a
             inc     hl
-            call    L29AB
+            call    Convert_Grid_Index_To_Coordinate
             ld      h,a
             ld      l,c
             ld      a,(ix+$04)
@@ -6417,7 +6430,8 @@ L29A2:      call    Random_Byte
             ret     z
             pop     af
             jr      L2945
-L29AB:      ld      b,(hl)
+; Multiply the grid index at HL by 24.
+Convert_Grid_Index_To_Coordinate:      ld      b,(hl)
             xor     a
 L29AD:      add     a,$18
             djnz    L29AD
@@ -6438,7 +6452,7 @@ Initialize_Dungeon_Enemy_Records:
 L29C5:      ld      d,$06
             ld      a,$02
 L29C9:      push    af
-            call    L29E6
+            call    Initialize_Enemy_At_Grid_Position
             pop     af
             inc     d
             dec     a
@@ -6450,12 +6464,13 @@ L29D3:      ld      d,$20
             ld      d,$40
 L29DB:      ld      a,$06
 L29DD:      push    af
-            call    L29E6
+            call    Initialize_Enemy_At_Grid_Position
             pop     af
             dec     a
             jr      nz,L29DD
             ret
-L29E6:      ld      e,$04
+; Select a spawn-table pair and add independent randomized 24-unit offsets.
+Initialize_Enemy_At_Grid_Position:      ld      e,$04
             ld      h,a
             call    Select_Enemy_Record_IX
             ld      c,h
@@ -6555,8 +6570,8 @@ L2A73:      ld      (ix+$1c),b
 ; bits 2-3:
 ;   $04 Burwor  -> deliberately posts no sound here
 ;   $08 Garwor  -> R2.B4  GARWOR VISIBLE
-;   $0C         -> R2.B3  THORWOR VISIBLE while LD1EB == 0
-;                  R2.B2  WORLUK PROXIMITY while LD1EB != 0
+;   $0C         -> R2.B3  THORWOR VISIBLE while Special_Encounter_Active == 0
+;                  R2.B2  WORLUK PROXIMITY while Special_Encounter_Active != 0
 ;
 ; The Garwor/Thorwor meanings agree with the game's own instruction text:
 ; invisible monsters become visible when they enter the same maze corridor as
@@ -6582,10 +6597,10 @@ L2A90:      ld      a,(LD1C6)
 Post_Selected_R2_Actor_State_Sound:
 L2AB5:      or      (hl)                ; Post R2.B2/R2.B3/R2.B4 selected above
             ld      (hl),a
-L2AB7:      call    L2614
+L2AB7:      call    Set_Random_Enemy_Direction_Delay
             ld      a,r
             ld      b,a
-            ld      a,(LD1E9)
+            ld      a,(Enemy_Speed_Escalation_Count)
             cp      $04
             jr      nc,L2AD0
             bit     3,b
@@ -6605,7 +6620,7 @@ L2AE3:      pop     af
             jp      nz,L2A3C
             pop     iy
             ret
-L2AEB:      ld      a,(LD1EB)
+L2AEB:      ld      a,(Special_Encounter_Active)
             and     a
             ld      a,$08               ; R2.B3 - THORWOR VISIBLE
             jr      z,L2AB5
@@ -6714,7 +6729,7 @@ L2B99:      ld      ix,P2_Actor_Record
             bit     4,(ix+$00)
             jr      z,L2BA5
             set     1,d
-L2BA5:      ld      a,(LD1EB)
+L2BA5:      ld      a,(Special_Encounter_Active)
             and     a
             jr      z,L2BAD
             ld      d,$03
@@ -6768,7 +6783,8 @@ Process_Pending_Coin_Event:
 L2C0E:      ld      (Timer_2_Resume_Inhibited),a
             ld      (Timer_1_Resume_Inhibited),a
             ret
-L2C15:      ld      a,(Game_Mode)
+; Wait for the six enemy slots to clear, then select Worluk, Wizard or dungeon-end progression.
+Service_Dungeon_Completion:      ld      a,(Game_Mode)
             and     a
             ret     z
             ld      a,(Gameplay_Processing_Enabled)
@@ -6776,7 +6792,7 @@ L2C15:      ld      a,(Game_Mode)
             ret     z
             in      a, (COINPORT)
             and     $28
-            jp      z,L2D12
+            jp      z,Advance_Dungeon_Sequence
             ld      a,$06
 L2C28:      push    af
             call    Select_Enemy_Record_IX
@@ -6788,14 +6804,14 @@ L2C28:      push    af
             ld      a,(LD1BB)
             and     a
             ret     nz
-            ld      hl,LD1EB
+            ld      hl,Special_Encounter_Active
             ld      a,(hl)
             and     a
-            jr      nz,L2C78
+            jr      nz,Evaluate_Wizard_Encounter
             ld      a,(Dungeon_Number)
             dec     a
-            jp      z,L2CF9
-            call    L2CF0
+            jp      z,Wait_For_Dungeon_End
+            call    Set_Special_Encounter_Palette
             ld      (hl),a
             call    L3125
             ld      a,(L6C68)
@@ -6814,29 +6830,30 @@ Post_Worluk_Entry_Sound:
             inc     (hl)
             ld      de,$010C
             jp      Choose_Random_Enemy_Spawn_Position
-L2C78:      ld      a,(P1_Actor_Record)
+; Check player death state, special gates, dungeon number and randomized eligibility.
+Evaluate_Wizard_Encounter:      ld      a,(P1_Actor_Record)
             ld      hl,P2_Actor_Record
             or      (hl)
             bit     3,a
             ret     nz
-            ld      a,(LD1DF)
+            ld      a,(Dungeon_End_Pending)
             and     a
-            jr      nz,L2CF9
-            ld      hl,LD1C7
+            jr      nz,Wait_For_Dungeon_End
+            ld      hl,Wizard_Appearance_Gate
             ld      a,(hl)
             and     a
             ret     nz
             dec     hl
             ld      a,(hl)
             and     a
-            jr      nz,L2CF9
+            jr      nz,Wait_For_Dungeon_End
             ld      a,(Dungeon_Number)
             cp      $07
             jr      c,L2CA3
             call    Random_Byte
             and     $03
-            jr      z,L2CF9
-            jr      L2CD6
+            jr      z,Wait_For_Dungeon_End
+            jr      Schedule_Wizard_Encounter
 L2CA3:      ld      d,$FF
             ld      a,(P1_Lives)
             ld      b,a
@@ -6858,14 +6875,15 @@ L2CBF:      srl     d
             jr      nz,L2CBF
 L2CC4:      ld      a,(Dungeon_Number)
             cp      $03
-            jr      c,L2CF9
+            jr      c,Wait_For_Dungeon_End
 L2CCB:      srl     d
             dec     a
             jr      nz,L2CCB
             call    Random_Byte
             and     d
-            jr      nz,L2CF9
-L2CD6:      ld      a,$03
+            jr      nz,Wait_For_Dungeon_End
+; Arm the special-actor timers, color state and stream continuation.
+Schedule_Wizard_Encounter:      ld      a,$03
             ld      (LD04E),a
             ld      (LD04F),a
             ld      (hl),a
@@ -6876,13 +6894,15 @@ L2CD6:      ld      a,$03
             ld      (Timer_Group_2_Start),a
             ld      hl,$0403
             ld      (LD1F3),hl
-L2CF0:      ld      a,$0A
+; Write foreground palette color 3 for a special encounter.
+Set_Special_Encounter_Palette:      ld      a,$0A
             in      a, (CCMISC)
             ld      a,$52
             out     (COL3L),a
             ret
-L2CF9:      ld      a,$01
-            ld      (LD1DF),a
+; Wait until player projectiles and death animations are inactive.
+Wait_For_Dungeon_End:      ld      a,$01
+            ld      (Dungeon_End_Pending),a
             ld      hl,LD067
             ld      a,(LD087)
             or      (hl)
@@ -6893,7 +6913,8 @@ L2CF9:      ld      a,$01
             or      (hl)
             and     $08
             ret     nz
-L2D12:      ld      (Gameplay_Processing_Enabled),a
+; Disable gameplay, arm stream continuation and select the next dungeon class/maze.
+Advance_Dungeon_Sequence:      ld      (Gameplay_Processing_Enabled),a
             inc     a
             ld      (Timer_Group_2_Start),a
             ld      a,(Dungeon_Number)
@@ -6959,7 +6980,7 @@ Check_All_Player_Lives_Exhausted:      ld      a,(Game_Mode)
             inc     hl
             or      (hl)
             ret     nz
-            call    L1939
+            call    Update_Persistent_Score_Tables
             xor     a
             ld      (Game_Mode),a
             ld      (LD1D7),a
@@ -7009,10 +7030,10 @@ L2DBB:      ld      a,(ix+$01)
             ld      a,(ix+$07)
             inc     c
             exx
-            jp      L2FE2
+            jp      Select_Actor_Graphics_Frame
 L2DF2:      ld      bc,$0402
             ex      af,af'
-L2DF6:      call    L30D6
+L2DF6:      call    Fetch_Actor_XY
             cp      $04
             jr      c,L2E14
             ld      a,d
@@ -7062,7 +7083,7 @@ L2E4C:      ld      (ix+$01),c
 ; Evaluate requested direction bits against cell openings and coordinate alignment.
 Evaluate_Actor_Maze_Direction:      ld      c,$00
             exx
-            call    L30D6
+            call    Fetch_Actor_XY
             ld      a,(ix+$01)
             ld      b,a
             and     $0F
@@ -7170,7 +7191,7 @@ L2F0C:      cp      $F8
             jr      c,L2F14
             ld      h,$F0
 L2F14:      ld      (ix+$04),h
-            ld      a,(LD1EB)
+            ld      a,(Special_Encounter_Active)
             and     a
 L2F1B:      jr      z,L2F42
             ld      a,(LD1C6)
@@ -7255,7 +7276,7 @@ L2FA2:      ld      a,(ix+$08)
             sub     $04
             jr      z,L2FD7
             inc     hl
-            ld      a,(LD1EB)
+            ld      a,(Special_Encounter_Active)
             and     a
             jr      z,L2FD7
 L2FBE:      inc     hl
@@ -7279,7 +7300,8 @@ L2FD7:      ld      a,d
 L2FDC:      and     $FC
             or      b
             ld      (ix+$07),a
-L2FE2:      ld      de,L0008
+; Select directional actor frame and display offsets from facing and state bits.
+Select_Actor_Graphics_Frame:      ld      de,L0008
             bit     2,a
             ld      hl,L385C
             jr      z,L2FEF
@@ -7333,7 +7355,7 @@ L3033:      and     $03
             sub     $04
             jr      z,L3057
             add     hl,de
-            ld      a,(LD1EB)
+            ld      a,(Special_Encounter_Active)
             and     a
             jr      z,L3057
             add     hl,de
@@ -7344,7 +7366,7 @@ L3033:      and     $03
 L3057:      ld      c,(hl)
             inc     hl
             ld      b,(hl)
-            call    L30C7
+            call    Select_Actor_Display_Buffer
             ex      (sp),hl
             bit     2,l
             jr      nz,L3063
@@ -7402,7 +7424,8 @@ L30BF:      jr      nz,L30E1
             jr      nz,L30D3
             jr      nz,L30E5
             jr      nz,L30E7
-L30C7:      push    ix
+; Select one of two actor display records using the secondary state bit.
+Select_Actor_Display_Buffer:      push    ix
             pop     hl
             ld      de,L0008
             add     hl,de
@@ -7411,7 +7434,8 @@ L30C7:      push    ix
             jr      nz,L30D5
             add     hl,de
 L30D5:      inc     hl
-L30D6:      ld      e,(ix+$04)
+; Return X in E and Y in D.
+Fetch_Actor_XY:      ld      e,(ix+$04)
             ld      d,(ix+$06)
             ret
 ; Move entry actor vertically, then clear entry flag and update life display.
@@ -7424,7 +7448,7 @@ L30E7:      ld      a,(ix+$06)
             sub     $08
             ld      (ix+$06),a
             ld      a,(ix+$07)
-            jp      L2FE2
+            jp      Select_Actor_Graphics_Frame
 L30F5:      res     4,(ix+$00)
             ld      b,(ix+$04)
             call    L1F1F

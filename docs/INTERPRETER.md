@@ -158,6 +158,18 @@ The interrupt updates projectile display records at actor offset `$13`. Bit 7 in
 
 At `$0D2C` and `$0D3C` are two 16-byte directional hitbox tables. `Fetch_Directional_Hitbox` selects four bytes by target facing and loads C, B, E and D. These were previously expressed as Z80 instructions; they are now explicit data bytes. The radar update erases each old marker, maps coordinates to radar locations and draws four scanlines using the 80-byte framebuffer stride. The source names the corresponding projectile, collision, corridor and radar entry points without growing the assembler symbol table.
 
+## Enemy Behavior and Dungeon Progression
+
+Enemy direction selection compares the target player's X/Y coordinates to the enemy and sets a requested horizontal/vertical direction pair. The random direction-change delay is masked by `$FF`, `$7F`, `$3F` or `$1F` as the actor speed/state crosses `$10`, `$20` and `$40`. A separate seven-second service doubles eligible enemy speeds up to a dungeon-dependent ceiling; the first five dungeon escalation thresholds at `$2882` are `05 06 04 03 02`. This five-byte table was previously rendered as Z80 instructions.
+
+Enemy firing requires an active eligible enemy, no active projectile, a suitable player target, alignment, and a clear maze corridor. Visibility uses the shared corridor scan and actor class bits; the radar maintains the location of enemies independently of their display visibility.
+
+The dungeon completion service at `$2C15` waits for all six enemy slots to become inactive. For an eligible noninitial dungeon it initializes the Worluk, posts the entry sound and directs IY to `$121D`. Following the special encounter it evaluates Wizard eligibility using dungeon number, lives, state gates and random values. The final dungeon transition waits for player projectiles and death animations to clear, disables gameplay, arms timer 2 and selects the next maze. The game-over service independently checks the remaining lives and active player records.
+
+## Research Checkpoint
+
+Passes 1–7 reconstruct the foreground command streams, their native handlers, interrupt scheduling, timer continuations, actor records, movement, projectile collision, radar, enemy behavior and dungeon progression. The assembler symbol count is unchanged in the final pass. Remaining work is selective: precise meanings of unclassified actor bits and RAM fields, unresolved sound events, remaining raw native labels, and runtime traces of unusual encounter paths. These are not prerequisites for the present structural reconstruction. Pass 6 was reported build PASS; pass 7 requires the final build and ROM identity check.
+
 ## Further Analysis
 
 Resolve the remaining numeric native handlers and annotate the reconstructed command sequences with their gameplay responsibilities. Compare the resulting execution contract with the recovered DNA TERSE interpreters. The present analysis is static and source-correlated; a full reachability analysis and runtime trace remain future work.
